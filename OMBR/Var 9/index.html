@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>Ordinal Markup</title>
+		<style>
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+			font-family: 'Consolas', monospace;
+		}
+		body {
+			background-color: #000000;
+			color: #FFFFFF;
+			line-height: 1.6;
+			padding: 10px;
+			max-width: 1200px;
+			margin: 0 auto;
+		}
+		.container {
+			display: flex;
+			flex-direction: column;
+			gap: 15px;
+		}
+		.header {
+			padding: 15px;
+			font-weight: bold;
+			font-size: 2rem;
+			margin-bottom: 10px;
+			border-radius: 8px;
+		}
+		.main-tab{
+			box-sizing: border-box;
+			border: 4px solid;
+			border-radius: 8px;
+		}
+		.main-tab-title{
+			padding: 12px 15px;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			font-weight: bold;
+			font-size: 1.5rem;
+			border-bottom: 4px solid;
+		}
+		.main-tab-content{
+			overflow-y:auto;
+			height:87%;
+			box-sizing: border-box;
+		}
+		.tab-A{
+			border-color: #1FFF7F;
+		}
+		.tab-A-title{
+			background: #0F7F3F;
+			border-bottom-color: #1FFF7F;
+		}
+		.tab-B{
+			border-color: #FF7F1F;
+		}
+		.tab-B-title{
+			background: #7F3F0F;
+			border-bottom-color: #FF7F1F;
+		}
+		.main-tab.collapsed .main-tab-content {
+			display: none;
+		}
+		.main-tab:not(.collapsed){
+			width:100%;
+		}
+		.collapsed .content {
+			display: none;
+		}
+		.main-tab-content {
+			padding: 5px;
+		}
+		.tab-container{
+			display:flex;
+			height:500px;
+		}
+		.subtab-container {
+			display: flex;
+			flex-direction: column;
+			gap: 20px;
+			margin-top: 15px;
+		}
+		.subtab-content {
+			border-radius: 10px;
+			padding: 5px;
+			background-color: #5F1F7F;
+			border:5px solid #BF3FFF;
+		}
+		.subtab-title {
+			font-size: 1.1rem;
+			font-weight: bold;
+			margin-bottom: 15px;
+			color: #f1d302;
+			padding-bottom: 5px;
+		}
+		button {
+			background: #7F5F00;
+			color: #FFFFFF;
+			border: 4px solid #FFCF3F;
+			border-radius: 10px;
+			padding: 5px;
+			font-size: 1rem;
+		}
+		.automation-container {
+			border: 10px solid #3FCFFF;
+			border-radius: 15px
+		}
+		.automation-upgrade, .automation-info {
+		}
+		.automation-info {
+		    display: flex;
+		    justify-content: space-between;
+		    align-items: center;
+		    width: 100%;  
+			padding: 3px;
+			background-color: #1F6F7F;
+		}
+		.points-display {
+			margin-bottom: 15px;
+		}
+		</style>
+	</head>  
+	<body>   
+		<div class="container">
+			<div class="header">
+				Current Ordinal:
+				<a id="CurrentOrdinal">
+					0
+				</a>
+			</div>
+			<div class="tab-container"> 
+				<div class="main-tab tab-A">
+					<div class="main-tab-title tab-A-title" onclick="toggleTab(this)">
+						<span>Ordinal</span>
+					</div>
+					<div class="main-tab-content">
+						<div class="subtab-container">
+							<div class="subtab-content">
+								<div class="subtab-title" onclick="toggleTab(this)">Basic Operations</div>
+								<div class="content">
+									<div>
+										<button onclick="Increase()">
+											<p>
+												Ordinal +1
+											</p>
+										</button>
+										<button onclick="AbleDisableAutomation()">
+											<p>
+												Able/Disable Automation
+											</p>
+										</button>
+									</div>
+								</div>
+							</div>
+							<div class="subtab-content collapsed">
+								<div class="subtab-title " onclick="toggleTab(this)">Automation</div>
+								<div class="content">
+									<div class="automation-container">
+										<div class="automation-info">
+											<div>
+												Speed Of Automation A:
+												<a id="SpeedAutomationA">
+													0
+												</a>
+												 (*<a id="SpeedAutomationAMultiply">0</a>)
+											</div>
+											<div class="automation-upgrade">
+												Upgrade: 
+												<button onclick="SpeedAutomationAUpgrade()">
+													<div>
+														Need:
+														<a id="SpeedAutomationAUpgradNeed">
+															ω<sup>2</sup> 
+														</a>
+													</div>
+												</button>
+											</div>
+										</div>
+										<div class="automation-info">
+											<div>
+												Speed Of Automation B:
+												<a id="SpeedAutomationB">
+													0
+												</a>
+												 (*<a id="SpeedAutomationBMultiply">0</a>)
+											</div> 
+											<div class="automation-upgrade">
+												Upgrade: 
+												<button onclick="SpeedAutomationBUpgrade()">
+													<div>
+														Need:
+														<a id="SpeedAutomationBUpgradNeed">
+															ω<sup>ω</sup> 
+														</a>
+													</div>
+												</button>
+											</div>
+										</div>
+										<div class="automation-info"> 
+											<div>
+												Speed Of Automation C:
+												<a id="SpeedAutomationC">
+													0
+												</a>
+												 (*<a id="SpeedAutomationCMultiply">0</a>)
+											</div> 
+											<div class="automation-upgrade">
+												Upgrade: 
+												<button onclick="SpeedAutomationCUpgrade()">
+													<div>
+														Need:
+														<a id="SpeedAutomationCUpgradNeed">
+															ω<sup>ω+3</sup> 
+														</a>
+													</div>
+												</button>
+											</div>
+										</div>
+										<div class="automation-info">
+											<div>
+												Speed Of Automation D:
+												<a id="SpeedAutomationD">
+													0
+												</a>
+												 (*<a id="SpeedAutomationDMultiply">0</a>)
+											</div>
+											<div class="automation-upgrade">
+												Upgrade: 
+												<button onclick="SpeedAutomationDUpgrade()">
+													<div>
+														Need:
+														<a id="SpeedAutomationDUpgradNeed">
+															ω<sup>ω3</sup> 
+														</a>
+													</div>
+												</button>
+											</div>
+										</div>
+									</div>
+									<div>
+										Automation run 5 times/sec.
+									</div>
+								</div> 
+							</div>
+							<div class="subtab-content collapsed">
+								<div class="subtab-title" onclick="toggleTab(this)">Points</div>
+								<div class="content">
+									<div class="points-display">
+										<div class="point-item">
+											<a>Ordinal Points</a>
+											<a class="point-value" id="OrdinalPoints">0</a>
+										</div>
+									</div>
+									<div>
+										<div style="display: flex; gap: 10px; flex-wrap: wrap;">
+											<button onclick="Markup1()">
+												Reach <a id="MarkupFor1Need">ω<sup>ω<sup>2</sup></sup></a> to Reset for 1 op
+											</button>
+											<button onclick="Markup10()">
+												Reach <a id="MarkupFor10Need">ω<sup>ω<sup>2</sup>+ω</sup></a> to Reset for 10 op
+											</button>
+										</div>
+									</div>
+									<div style="margin-top: 15px;">
+										<button onclick="">
+											Nothing
+										</button>
+									</div>
+								</div> 
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="main-tab tab-B collapsed">
+					<div class="main-tab-title tab-B-title" onclick="toggleTab(this)">
+						<span>Setting</span>
+					</div>
+					<div class="main-tab-content">
+						<div class="subtab-container">
+							<div class="subtab-content">
+								<div class="subtab-title" onclick="toggleTab(this)">Game Settings</div>
+								<div class="content">
+									<div>
+										<button onclick="SaveSerializableVariablesToClipboardX()"> 
+											Save file
+										</button>
+										<button onclick="LoadSerializableVariablesFromClipboard()">
+											Load file
+										</button>
+										<button onclick="LoadSerializableVariablesFromLocalStorage()">
+											Load from Localstorage
+											<div>(<a id="SimulateLeftFrame">0</a> Frames left.) 
+										</button>
+										<button onclick="DELETEALL()">
+											DELETEALL PROGRASS
+										</button>
+									</div>
+								</div>
+							</div>
+							<div class="subtab-content collapsed">
+								<div class="subtab-title" onclick="toggleTab(this)">Statistics</div>
+								<div class="content">
+									<div class="points-display">
+										<div class="point-item">
+											<a>Total Clicks</a>
+											<a class="point-value" id="TotalClicks">Unknown</a>
+										</div>
+										<div class="point-item">
+											<a>Time Played</a>
+											<a class="point-value" id="TimePlayed">Unknown</a>
+										</div>
+										<div class="point-item">
+											<a>Max Ordinal</a>
+											<a class="point-value" id="MaxOrdinalReach">Unknown</a>
+										</div>
+										<div class="point-item">
+											<a>Max Ordinal Level</a>
+											<a class="point-value" id="MaxOrdinalReachLevel">Unknown</a>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div> 
+		</div>
+		<script>
+			function toggleTab(element) {
+			    const tab = element.parentElement;
+			    tab.classList.remove('collapsed');
+			    const parentContainer = tab.parentElement;
+			    Array.from(parentContainer.children).forEach(sibling => {
+			        if (sibling !== tab) {
+			            sibling.classList.add('collapsed');
+			        }
+			    });
+			}
+			function EqualOrdinal(x,y){
+				if(x.length!=y.length)return false;
+				for(var i=0;i<x.length;i++){
+					if(!EqualOrdinal(x[i],y[i]))return false;
+				}
+				return true;
+			}
+			function SmallerOrdinal(x,y){
+				for(var i=0;i<y.length;i++){
+					if(i>=x.length)return true;
+					if(EqualOrdinal(x[i],y[i]))continue;
+					if(SmallerOrdinal(x[i],y[i]))return true;
+					return false;
+				}
+				return false;
+			}
+			function Swap(x,i,j){
+				var z=x[i];
+				x[i]=x[j];
+				x[j]=z;
+			}
+			function SmallerOrdinalX(x,y){
+				if(SmallerOrdinal(x,y))return 1;
+				if(EqualOrdinal(x,y))return 0;
+				return -1;
+			}
+			function AdjustOrdinal(x,NoRefresh=false){
+				for(var i=0;i<x.length;i++){
+					x[i]=AdjustOrdinal(x[i]);
+				}
+				x.sort(SmallerOrdinalX);
+				if(NoRefresh)return x;
+				var y=[];
+				for(var i=0;i<x.length;){
+					if(i+3<x.length&&EqualOrdinal(x[i],x[i+1])&&EqualOrdinal(x[i+1],x[i+2])&&EqualOrdinal(x[i+2],x[i+3])){
+						y.push(x[i].concat([[]]));
+						i+=4;
+						adjusted=1;
+					}
+					else{
+						y.push(x[i]);
+						i++;
+					}
+				}
+				return y;
+			}
+			function Sequence(x){
+				if(x.length==0)return "0"; 
+				var res="";
+				var varprinted=0;
+				for(var i=0;i<x.length;){
+					if(i!=0)res+="+";
+					var pres=Sequence(x[i]);
+					if(pres=="0"){
+					}
+					else if(pres=="1"){
+						res+="ω";
+					}
+					else{
+						res+="ω<sup>";
+						res+=pres;
+						res+="</sup>";
+					}
+					var times=1;
+					for(var j=i+1;j<x.length;j++)if(EqualOrdinal(x[i],x[j]))times++;
+					if(times!=1||pres=="0")res+=times;
+					i+=times;
+					varprinted++;
+					if(varprinted>=5){
+						res+="+...";
+						break;
+					}
+				}
+				return res;
+			}
+			function AddOrdinal(x,y,NoRefresh=false){
+				var z=x.concat(y);
+				adjusted=1;
+				z=AdjustOrdinal(z);
+				if(!NoRefresh)while(adjusted){
+					adjusted=0; 
+					z=AdjustOrdinal(z);
+				}
+				else adjusted=0;
+				z=z.slice(0, 100);
+				return z;
+			}
+			function SubOrdinal(x,y){
+				var i=0;
+				for(var j=0;j<y.length;j++){
+					while(i<x.length&&!SmallerOrdinal(x[i],y[j]))i++;
+					i--;
+					var z=x[i];
+					x.splice(i,1);
+					while(z!=y[i]){
+						x.concat([z,z,z]);
+						SubOrdinal(z,[]);
+					}
+				}
+				return x;
+			}
+			//----------------------------CONST AREA---------------------------
+			var multiplyShow=[[],[[]],[[],[]],[[[]]],[[[]],[[]]],[[[],[]]],[[[],[]],[[],[]]],[[[],[],[]]],[[[],[],[]],[[],[],[]]]];
+			var multiplyReal=[0,1,2,4,8,16,32,64,128];
+			var multiplyIncr=[[[]],[[],[]],[[[]]],[[[]],[[]]],[[[],[]]],[[[],[]],[[],[]]],[[[],[],[]]]];
+			var priceA=[[[[],[]]],[[[[]]]],[[[[]],[],[]]],[[[[]],[[]]]],[[[[]],[[]],[[]],[],[]]],[[[[],[]],[[]]]],[[[[],[]],[[]],[[]],[]]]];
+			var priceB=[[[[[]]]],[[[[]],[[]]]],[[[[]],[[]],[[]]]],[[[[],[]]]],[[[[],[]],[[]],[]]],[[[[],[]],[[]],[[]],[],[]]],[[[[],[]],[[]],[[]],[[]],[],[],[]]]];
+			var priceC=[[[[[]],[],[],[]]],[[[[]],[[]],[],[],[]]],[[[[]],[[]],[[]],[],[],[]]],[[[[],[]],[],[],[]]],[[[[],[]],[[]],[[]]]],[[[[],[]],[[]],[[]],[[]]]],[[[[],[]],[[[]]]]]];
+			var priceD=[[[[[]],[[]],[[]]]],[[[[]],[[]],[[]],[],[]]],[[[[],[]],[[]]]],[[[[],[]],[[]],[],[]]],[[[[],[]],[[]],[[]]]],[[[[],[]],[[]],[[]],[[]],[],[]]],[[[[[]]],[[[]]],[],[]]]];
+			var NeedToStore=['Cord','toAdd','speedA','speedB','speedC','speedD','AutomationAv','AhaveBuy','BhaveBuy','ChaveBuy','DhaveBuy','_timestamp'];
+			//----------------------------VAR AREA-----------------------------
+			var adjusted=0;
+			var StartAutomation=0;
+			var HaveBeginStoreProcess=0;
+			var _timestamp;
+			var SimulateLeftFrame=0;
+			var leftFrames;
+			//----------------------------PERMINENT & TEMP---------------------
+			var Cord=[];
+			var toAdd=[[]];
+			var speedA=[];
+			var speedB=[];
+			var speedC=[];
+			var speedD=[];
+			var priceTo1OP=[[[[],[]]]];
+			var priceTo10OP=[[[[],[]],[[]]]];
+			var AutomationAv=0;
+			var AhaveBuy=0;
+			var BhaveBuy=0;
+			var ChaveBuy=0;
+			var DhaveBuy=0;
+			function SaveSerializableVariablesToClipboardX(){
+				SaveSerializableVariablesToClipboard(NeedToStore);
+			}
+			function Refresh(){
+				var CurrentOrdinal=document.getElementById("CurrentOrdinal")
+				CurrentOrdinal.innerHTML=Sequence(Cord);
+				var CurrentOrdinal=document.getElementById("SimulateLeftFrame");
+				CurrentOrdinal.innerHTML=SimulateLeftFrame;
+				var CurrentOrdinal=document.getElementById("SpeedAutomationA");
+				CurrentOrdinal.innerHTML=Sequence(speedA);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationB");
+				CurrentOrdinal.innerHTML=Sequence(speedB);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationC");
+				CurrentOrdinal.innerHTML=Sequence(speedC);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationD");
+				CurrentOrdinal.innerHTML=Sequence(speedD);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationAMultiply");
+				CurrentOrdinal.innerHTML=Sequence(multiplyShow[AhaveBuy]);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationBMultiply");
+				CurrentOrdinal.innerHTML=Sequence(multiplyShow[BhaveBuy]);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationCMultiply");
+				CurrentOrdinal.innerHTML=Sequence(multiplyShow[ChaveBuy]);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationDMultiply");
+				CurrentOrdinal.innerHTML=Sequence(multiplyShow[DhaveBuy]);
+				var CurrentOrdinal=document.getElementById("SpeedAutomationAUpgradNeed");
+				if(AhaveBuy<priceA.length)CurrentOrdinal.innerHTML=Sequence(priceA[AhaveBuy]);
+				else CurrentOrdinal.innerHTML="Infinity";
+				var CurrentOrdinal=document.getElementById("SpeedAutomationBUpgradNeed");
+				if(BhaveBuy<priceB.length)CurrentOrdinal.innerHTML=Sequence(priceB[BhaveBuy]);
+				else CurrentOrdinal.innerHTML="Infinity";
+				var CurrentOrdinal=document.getElementById("SpeedAutomationCUpgradNeed");
+				if(ChaveBuy<priceC.length)CurrentOrdinal.innerHTML=Sequence(priceC[ChaveBuy]);
+				else CurrentOrdinal.innerHTML="Infinity";
+				var CurrentOrdinal=document.getElementById("SpeedAutomationDUpgradNeed");
+				if(DhaveBuy<priceD.length)CurrentOrdinal.innerHTML=Sequence(priceD[DhaveBuy]);
+				else CurrentOrdinal.innerHTML="Infinity";
+				if(!HaveBeginStoreProcess){
+					HaveBeginStoreProcess=1;
+					LoadSerializableVariablesFromLocalStorage();
+					setInterval(()=>{
+						SaveSerializableVariablesToLocalStorage(NeedToStore);
+					},200);
+				}
+				AddOrdinal(Cord,[]);
+				AddOrdinal(speedA,[]);
+				AddOrdinal(speedB,[]);
+				AddOrdinal(speedC,[]);
+				AddOrdinal(speedD,[]);
+			}
+			Refresh();
+			function Increase(){
+				Cord=AddOrdinal(Cord,[[]]);
+				Refresh();
+			}
+			function RunAutomation(NoRefresh=false,simufsttime=0){
+				if(AutomationAv){
+					if(!EqualOrdinal(speedA,[])){
+						var C=speedA;
+						for(var i=0;i<simufsttime;i++)C=AddOrdinal(C,C,NoRefresh);
+						Cord=AddOrdinal(Cord,C,NoRefresh);
+					}
+					if(!EqualOrdinal(speedB,[])){
+						var C=speedB;
+						for(var i=0;i<simufsttime;i++)C=AddOrdinal(C,C,NoRefresh);
+						speedA=AddOrdinal(speedA,C,NoRefresh);
+					}
+					if(!EqualOrdinal(speedC,[])){
+						var C=speedC;
+						for(var i=0;i<simufsttime;i++)C=AddOrdinal(C,C,NoRefresh);
+						speedB=AddOrdinal(speedB,C,NoRefresh);
+					}
+					if(!EqualOrdinal(speedD,[])){
+						var C=speedD;
+						for(var i=0;i<simufsttime;i++)C=AddOrdinal(C,C,NoRefresh);
+						speedC=AddOrdinal(speedC,C,NoRefresh);
+					}
+				}
+				if(!NoRefresh)Refresh();
+			}
+			function AbleDisableAutomation(){
+				if(!StartAutomation){
+					StartAutomation=true;
+					setInterval(()=>{
+						RunAutomation();
+					},200);
+				}
+				AutomationAv=1-AutomationAv;
+			}
+			function SpeedAutomationAUpgrade(){
+				if(SmallerOrdinal(priceA[AhaveBuy],Cord)){
+					speedA=AddOrdinal(speedA,multiplyIncr[AhaveBuy]);
+					AhaveBuy++;
+					Refresh();
+				}
+			}
+			function SpeedAutomationBUpgrade(){
+				if(SmallerOrdinal(priceB[BhaveBuy],Cord)){
+					speedB=AddOrdinal(speedB,multiplyIncr[BhaveBuy]);
+					BhaveBuy++;
+					Refresh();
+				}
+			}
+			function SpeedAutomationCUpgrade(){
+				if(SmallerOrdinal(priceC[ChaveBuy],Cord)){
+					speedC=AddOrdinal(speedC,multiplyIncr[ChaveBuy]);
+					ChaveBuy++;
+					Refresh();
+				}
+			}
+			function SpeedAutomationDUpgrade(){
+				if(SmallerOrdinal(priceD[DhaveBuy],Cord)){
+					speedD=AddOrdinal(speedD,multiplyIncr[DhaveBuy]);
+					DhaveBuy++;
+					Refresh();
+				}
+			}
+			function SaveSerializableVariablesToClipboard(variableNames){
+				const globalObj=window;
+				const serializableVars={};
+				for (const key of variableNames){
+					try{
+						const value=globalObj[key];
+						const serialized=JSON.stringify(value);
+						serializableVars[key]=value;
+					}catch (error){
+						continue;
+					}
+				}
+				const result=Encrypt(JSON.stringify(serializableVars,null,2));
+				navigator.clipboard.writeText(result); 
+				return serializableVars;
+			}
+			function SaveSerializableVariablesToLocalStorage(variableNames){
+				const globalObj=window;
+				const serializableVars={};
+				_timestamp=Date.now();
+				for (const key of variableNames){
+					try{
+						const value=globalObj[key];
+						const serialized=JSON.stringify(value);
+						serializableVars[key]=value;
+					}catch (error){
+						continue;
+					}
+				}
+				const result=Encrypt(JSON.stringify(serializableVars,null,2));
+				localStorage.setItem("data", result);
+				return serializableVars;
+			}
+			function LoadSerializableVariablesFromLocalStorage(){
+				try{
+					const encryptedText = localStorage.getItem("data");
+					if (!encryptedText) {
+						console.warn("No data found in localStorage");
+						return;
+					}
+					
+					const decryptedText = Decrypt(encryptedText);
+					const serializableVars = JSON.parse(decryptedText);
+					
+					for(const key in serializableVars){
+						window[key] = serializableVars[key];
+					}
+					Simulate(Date.now()-_timestamp);
+					Refresh();
+				} catch(error){
+					console.error("Error loading from localStorage:", error);
+				}
+			}
+			async function Simulate(x) {
+				var totalFrames = x / 200;
+				leftFrames = totalFrames;
+				
+				for(var i = 1;leftFrames>=1024*1024; i++){
+					RunAutomation(true,20);
+					
+					// 每1000帧等待一下，让出控制权
+					if(i % 1 === 0) {
+						SimulateLeftFrame=leftFrames;
+						Refresh();
+						// 让出控制权，允许其他代码执行
+						await new Promise(resolve => setTimeout(resolve, 0));
+					}
+						SimulateLeftFrame=leftFrames;
+					leftFrames-=1024*1024;
+				}
+				
+				for(var i = 1;leftFrames>=1024; i++){
+					RunAutomation(true,10);
+					
+					// 每1000帧等待一下，让出控制权
+					if(i % 10 === 0) {
+						SimulateLeftFrame=leftFrames;
+						Refresh();
+						// 让出控制权，允许其他代码执行
+						await new Promise(resolve => setTimeout(resolve, 0));
+					}
+						SimulateLeftFrame=leftFrames;
+					leftFrames-=1024;
+				}
+				for(var i = 1;leftFrames>=0; i++){
+					RunAutomation(true,0);
+					leftFrames--;
+						SimulateLeftFrame=leftFrames;
+						Refresh();
+				}
+				SimulateLeftFrame=0; 
+				Refresh();
+			}
+			function LoadSerializableVariablesFromClipboard(){
+				navigator.clipboard.readText().then(encryptedText=>{
+					const decryptedText=Decrypt(encryptedText);
+					const serializableVars=JSON.parse(decryptedText);
+					console.log(serializableVars);
+					for(const key in serializableVars){
+						window[key]=serializableVars[key];
+					}
+					Refresh();
+				});
+			}
+			function Encrypt(text){
+				var key=0x55;
+				var result='';
+				for (let i=0;i<text.length;i++,key++){
+					const encryptedChar=text.charCodeAt(i)^key;
+					result+=String.fromCharCode(encryptedChar);
+				}
+				return btoa(unescape(encodeURIComponent(result)));
+			}
+			function Decrypt(encryptedText){
+				var key=0x55; 
+				decoded=decodeURIComponent(escape(atob(encryptedText)));
+				var result='';
+				for (let i=0;i<decoded.length;i++) {
+					const decryptedChar=decoded.charCodeAt(i)^key;
+					key++;
+					result+=String.fromCharCode(decryptedChar);
+				}
+				return result;
+			}
+			function DELETEALL(){
+				var confirm=prompt("Enter 'I am sure this will delete all my progress. This process is irreversible. Default offline progress will be cleared too. AND ORDINAL MARKUP(BOWEN REMAKE!) IS THE WORST GAME I HAVE EVER PLAYED.'");
+				if(confirm=='I am sure this will delete all my progress. This process is irreversible. Default offline progress will be cleared too. AND ORDINAL MARKUP(BOWEN REMAKE!) IS THE WORST GAME I HAVE EVER PLAYED.'){
+					localStorage.setItem("data","Llx3eHsZNC45fGVAOj9PbkVGRRwGKw8IT1RPK3tSU1RVLSpyWVomUHdeX8Kiw7LDssOmw6HDocOHwqXCssKpw5HDlsKgwofCrsKvwrLDosOiw7bDscOxw5TCtcKiwrnDgcOGwrDCl8K+wr/CgsOSw5LDhsOBw4HDpcKFwpLCicOxw7bCgMKnwo7Cj8KSw4LDgsOWw5HDkcOywpXCgsKZw6HDpsKQwrfCnsKfw6LCgMK3wrfCq8KowqfCs8KhwqbCpMKKwrrDr8O0w6/DoMO9w5jDs8O0w7fCl8K/wrnCr8K/wpnCqcKkw7zDpcOAw5HDjsOpw4TDhcOEwqXCgMKIwpzCjsKuwpjCl8ONw4rDkcOCw5/DvsOVw5bDlcK7wpHCm8KNwpnCv8KLwobEosS7xKLEs8SoxI/EpsSnxKrFjcWixarFusWoxYzFusWpxLPEqMSzxKTEn8Wr");
+					LoadSerializableVariablesFromLocalStorage();
+				}
+			}
+		</script>
+	</body>
+</html>
