@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>元胞自动机 · Cellular Automaton</title>
+<style>
+:root{
+  --c0:#000000;
+  --c1:#0000AA;
+  --c2:#00AA00;
+  --c3:#00AAAA;
+  --c4:#AA0000;
+  --c5:#AA00AA;
+  --c6:#AA5500;
+  --c7:#AAAAAA;
+  --c8:#555555;
+  --c9:#5555FF;
+  --c10:#55FF55;
+  --c11:#55FFFF;
+  --c12:#FF5555;
+  --c13:#FF55FF;
+  --c14:#FFFF55;
+  --c15:#FFFFFF;
+  --line:var(--c8);
+  --dim:var(--c7);
+  --accent:var(--c14);
+  --danger:var(--c12);
+  --fs:13px;
+}
+*{box-sizing:border-box;border-radius:0 !important;}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:var(--c0);color:var(--c15);
+  font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono","Noto Sans Mono CJK SC",monospace;
+  font-size:var(--fs);
+  -webkit-font-smoothing:antialiased;
+}
+body{user-select:none;-webkit-user-select:none;}
+::selection{background:var(--accent);color:var(--c0);}
+input,textarea{caret-color:var(--accent);user-select:text;-webkit-user-select:text;}
+::placeholder{color:var(--c8);opacity:1;}
+canvas#grid{
+  position:fixed;inset:0;width:100vw;height:100vh;display:block;
+  background:var(--c0);cursor:grab;touch-action:none;
+}
+canvas#grid.dragging{cursor:grabbing;}
+
+button,input,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+button{
+  appearance:none;-webkit-appearance:none;
+  background:var(--c0);color:var(--c15);
+  border:1px solid var(--c15);
+  padding:2px 7px;line-height:1.15;min-height:20px;cursor:pointer;
+}
+button:hover:not(:disabled){background:var(--c15);color:var(--c0);}
+button:active:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--c0);}
+button:disabled{color:var(--c8);border-color:var(--c8);background:var(--c0);cursor:not-allowed;}
+button:focus-visible,input:focus-visible,textarea:focus-visible,header:focus-visible{
+  outline:1px solid var(--accent);outline-offset:-1px;
+}
+input{
+  background:var(--c0);color:var(--c15);
+  border:1px solid var(--line);
+  padding:2px 4px;min-height:20px;width:100%;
+  font-size:inherit;
+}
+input:hover{border-color:var(--c7);}
+input.invalid{border-color:var(--danger);}
+input[type=number]{-moz-appearance:textfield;appearance:textfield;}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+textarea{
+  background:var(--c0);color:var(--c15);border:1px solid var(--line);
+  padding:4px;font-size:12px;line-height:1.45;
+  resize:none;overflow:auto;word-break:break-all;white-space:pre-wrap;
+}
+textarea:hover{border-color:var(--c7);}
+textarea:focus{border-color:var(--accent);}
+
+/* ---------- panel ---------- */
+.panel{
+  position:fixed;top:10px;right:10px;z-index:20;
+  width:400px;max-width:calc(100vw - 20px);
+  background:var(--c0);
+  border:1px solid var(--c15);
+}
+.panel-header{
+  display:flex;align-items:center;gap:8px;
+  height:28px;padding:0 8px;
+  border-bottom:1px solid var(--line);
+  cursor:pointer;
+}
+.panel-title{
+  color:var(--accent);font-weight:700;letter-spacing:0.5px;
+  white-space:nowrap;
+}
+.panel-toggle{
+  margin-left:auto;flex:0 0 auto;
+  border:1px solid var(--line);color:var(--c15);
+  font-size:12px;line-height:16px;padding:0 5px;
+}
+.panel.collapsed{width:auto;}
+.panel.collapsed .panel-body{display:none;}
+.panel.collapsed .panel-tabs{display:none;}
+.panel.collapsed .panel-sub{display:none;}
+
+.panel-tabs{
+  display:flex;align-items:stretch;
+  border-bottom:1px solid var(--line);
+  background:var(--c0);
+}
+.tab-btn{
+  flex:1 1 0;min-width:0;
+  border:0;border-right:1px solid var(--line);
+  background:var(--c0);color:var(--c15);
+  padding:5px 2px;line-height:1.2;min-height:28px;
+  font-size:13px;cursor:pointer;
+}
+.tab-btn:last-child{border-right:0;}
+.tab-btn:hover{background:var(--c15);color:var(--c0);}
+.tab-btn.active{background:var(--accent);color:var(--c0);}
+.tab-btn:focus-visible{outline:1px solid var(--accent);outline-offset:-1px;}
+
+.panel-body{
+  max-height:min(86vh,760px);
+  overflow:hidden;
+}
+.col{
+  display:none;
+  min-height:0;min-width:0;
+  padding:8px;
+  max-height:inherit;
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:var(--c8) var(--c0);
+}
+.col.active{display:block;}
+.subhead{
+  color:var(--c7);font-size:12px;line-height:15px;
+  margin:0 0 3px;
+}
+.subhead .muted{font-size:12px;}
+hr.sep{
+  border:0;border-top:1px solid var(--line);
+  margin:6px 0;height:0;
+}
+.hint{
+  color:var(--c7);font-size:12px;line-height:1.5;
+  margin-top:5px;
+}
+.muted{color:var(--c7);}
+.error{
+  color:var(--danger);font-size:12px;line-height:1.4;
+  margin-top:2px;white-space:pre-wrap;
+  display:none;
+}
+.status{
+  color:var(--c7);font-size:12px;line-height:1.4;
+  margin-top:4px;white-space:pre-wrap;
+  display:none;
+}
+.status.bad{color:var(--danger);}
+.error:not(:empty),.status:not(:empty){display:block;}
+
+/* part 1 */
+.count-row{
+  display:flex;align-items:center;gap:6px;
+  min-height:22px;
+}
+.row-label{white-space:nowrap;}
+.count-row .value{
+  color:var(--accent);font-weight:700;
+  min-width:2.4ch;text-align:right;
+}
+.stepper{margin-left:auto;display:flex;gap:2px;flex:0 0 auto;}
+button.step{
+  width:22px;min-width:22px;height:20px;min-height:20px;
+  padding:0;line-height:18px;text-align:center;
+  font-weight:700;
+}
+
+/* part 2 */
+.color-row{
+  display:flex;align-items:center;gap:4px;
+  min-height:17px;
+}
+.color-idx{
+  width:2ch;flex:0 0 auto;text-align:right;
+  color:var(--c7);font-size:12px;
+}
+.swatches{
+  display:flex;align-items:center;gap:1px;
+  flex:0 0 auto;
+}
+button.swatch{
+  width:1em;height:1em;min-width:0;min-height:0;
+  padding:0;border:1px solid var(--c15);
+  background:var(--sw-color,var(--c0));
+  cursor:pointer;
+}
+button.swatch:hover{background:var(--sw-color,var(--c0));color:transparent;}
+button.swatch:active{background:var(--sw-color,var(--c0));border-color:var(--accent);}
+button.swatch.selected{border-color:var(--accent);}
+button.swatch.selected:hover{background:var(--sw-color,var(--c0));}
+
+/* part 3 */
+.neighbor-row .row-label{color:var(--c7);}
+
+/* part 4 */
+.init-grid{
+  display:grid;grid-template-columns:58px minmax(0,1fr);
+  gap:3px 6px;align-items:center;
+}
+.init-grid label{color:var(--c7);white-space:nowrap;}
+.init-actions{margin-top:4px;}
+button.wide{width:100%;}
+.preview-label{
+  margin-top:5px;color:var(--c7);font-size:12px;line-height:1.4;
+}
+.preview{
+  display:flex;align-items:center;gap:1px;
+  margin-top:3px;height:14px;overflow:hidden;
+}
+.preview-cell{
+  width:1em;height:1em;flex:0 0 auto;
+  border:1px solid var(--c15);background:var(--c0);
+}
+.preview-cell.special{border-color:var(--accent);}
+.ellipsis{color:var(--c7);font-size:12px;line-height:1;padding:0 1px;}
+
+
+/* part 5: rule editor */
+.rule-count{color:var(--c7);font-size:12px;}
+.rule-table{border:1px solid var(--line);max-height:240px;overflow-y:auto;margin-bottom:4px;}
+.rule-row-ui{display:flex;align-items:center;gap:4px;padding:1px 3px;border-top:1px solid var(--c8);}
+.rule-row-ui:first-child{border-top:0;}
+.rule-combo{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c7);font-size:12px;}
+select.rule-select{flex:0 0 auto;width:82px;background:var(--c0);color:var(--c15);border:1px solid var(--line);font-family:inherit;font-size:12px;padding:1px 2px;appearance:auto;}
+select.rule-select:focus{outline:1px solid var(--accent);outline-offset:-1px;}
+select.rule-select option{background:var(--c0);color:var(--c15);}
+
+/* camera */
+.camera-grid{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+}
+.dpad{
+  display:grid;grid-template-columns:26px 26px 26px;
+  grid-template-rows:26px 26px;gap:2px;
+}
+.dpad button{
+  width:26px;height:26px;min-height:26px;padding:0;
+  line-height:24px;text-align:center;font-size:15px;
+}
+.zoom-col{display:flex;flex-direction:column;gap:2px;flex:0 0 auto;}
+.zoom-col button{
+  width:58px;height:26px;min-height:26px;padding:0;
+  line-height:24px;text-align:center;font-size:12px;
+}
+.seed-line{
+  margin:5px 0 2px;color:var(--c7);font-size:12px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.seed-line code{color:var(--accent);font-family:inherit;}
+.info-line{color:var(--c7);font-size:12px;line-height:16px;white-space:nowrap;}
+
+/* io */
+.io-format{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.io-format label{font-size:12px;color:var(--c7);white-space:nowrap;}
+.io-format select{flex:1 1 auto;}
+.io-actions{display:flex;gap:4px;}
+.io-actions button{flex:1 1 0;}
+#saveText{
+  width:100%;height:120px;margin-top:6px;
+}
+#ioStatus{margin-top:4px;}
+
+/* hud */
+#hud{
+  position:fixed;left:10px;bottom:10px;z-index:20;
+  max-width:calc(100vw - 20px);
+  padding:3px 6px;
+  border:1px solid var(--line);
+  background:var(--c0);
+  color:var(--c7);
+  font-size:12px;line-height:1.3;
+  pointer-events:none;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#hud .accent{color:var(--accent);}
+#hud .white{color:var(--c15);}
+
+/* square scrollbars */
+.col::-webkit-scrollbar{width:8px;height:8px;}
+.col::-webkit-scrollbar-track{background:var(--c0);}
+.col::-webkit-scrollbar-thumb{background:var(--c8);border:1px solid var(--c0);}
+textarea::-webkit-scrollbar{width:8px;height:8px;}
+textarea::-webkit-scrollbar-track{background:var(--c0);}
+textarea::-webkit-scrollbar-thumb{background:var(--c8);border:1px solid var(--c0);}
+</style>
+</head>
+<body>
+
+<canvas id="grid" aria-label="元胞自动机网格"></canvas>
+
+<div id="hud"><span id="hudText">—</span></div>
+
+<aside id="panel" class="panel" aria-label="元胞自动机设置">
+  <header id="panelHeader" class="panel-header" role="button" tabindex="0" aria-expanded="true" aria-controls="panelBody">
+    <span class="panel-title">元胞自动机</span>
+    <span id="panelToggle" class="panel-toggle">收起</span>
+  </header>
+
+  <nav class="panel-tabs" role="tablist" aria-label="设置栏目">
+    <button class="tab-btn active" type="button" role="tab" aria-selected="true">基础设置</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false">摄像机 / 规则</button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false">导入与导出</button>
+  </nav>
+
+  <div id="panelBody" class="panel-body">
+    <section class="col col-settings active" aria-label="基础设置" role="tabpanel">
+
+      <div class="block">
+        <div class="count-row">
+          <span class="row-label">颜色数量</span>
+          <span id="colorCountVal" class="value">8</span>
+          <span class="stepper">
+            <button id="colorMinus" type="button" class="step" aria-label="减少颜色数量">-</button>
+            <button id="colorPlus" type="button" class="step" aria-label="增加颜色数量">+</button>
+          </span>
+        </div>
+        <div class="count-row">
+          <span class="row-label">邻居数量</span>
+          <span id="neighborCountVal" class="value">6</span>
+          <span class="stepper">
+            <button id="neighborMinus" type="button" class="step" aria-label="减少邻居数量">-</button>
+            <button id="neighborPlus" type="button" class="step" aria-label="增加邻居数量">+</button>
+          </span>
+        </div>
+      </div>
+
+      <hr class="sep">
+      <div class="subhead">颜色映射 <span class="muted">（每行一个颜色编号）</span></div>
+      <div id="colorRows" class="rows"></div>
+
+      <hr class="sep">
+      <div class="subhead">邻居位置 <span class="muted">（Δx，-9 到 9；C^N ≤ 32）</span></div>
+      <div id="neighborRows" class="rows"></div>
+
+      <hr class="sep">
+      <div class="subhead">初值 <span class="muted">（t = 0，特殊值从 x = 0 开始）</span></div>
+      <div class="init-grid">
+        <label for="initLeft">左循环</label>
+        <input id="initLeft" type="text" spellcheck="false" autocomplete="off" aria-label="左侧无限循环序列，可含 R">
+        <label for="initSpecial">特殊值</label>
+        <input id="initSpecial" type="text" spellcheck="false" autocomplete="off" aria-label="特殊值序列，可含 R">
+        <label for="initRight">右循环</label>
+        <input id="initRight" type="text" spellcheck="false" autocomplete="off" aria-label="右侧无限循环序列，可含 R">
+        <label for="initPool">R 抽取集</label>
+        <input id="initPool" type="text" spellcheck="false" autocomplete="off" aria-label="R 抽取用的可重复颜色集合">
+      </div>
+      <div class="init-actions">
+        <button id="randomInit" type="button" class="wide">随机初值</button>
+      </div>
+      <div class="preview-label">初值预览 <span class="muted">（黄色边框 = 特殊值段）</span></div>
+      <div id="initPreview" class="preview" aria-hidden="true"></div>
+      <div id="initError" class="error"></div>
+      <div class="hint">循环与特殊值可写颜色编号或 R；特殊值可写一个或多个 token。R 从抽取集按坐标哈希抽取，抽取集可重复，空集视为全部颜色。</div>
+    </section>
+
+    <section class="col col-camera" aria-label="摄像机移动与规则" role="tabpanel">
+
+      <div class="camera-grid">
+        <div class="dpad" aria-label="方向移动">
+          <button id="camUp" type="button" style="grid-area:1 / 2" title="上移" aria-label="上移">↑</button>
+          <button id="camLeft" type="button" style="grid-area:2 / 1" title="左移" aria-label="左移">←</button>
+          <button id="camDown" type="button" style="grid-area:2 / 2" title="下移" aria-label="下移">↓</button>
+          <button id="camRight" type="button" style="grid-area:2 / 3" title="右移" aria-label="右移">→</button>
+        </div>
+        <div class="zoom-col" aria-label="缩放">
+          <button id="zoomIn" type="button" title="放大 1.1 倍" aria-label="放大 1.1 倍">×1.1</button>
+          <button id="zoomOut" type="button" title="缩小到 1/1.1" aria-label="缩小 1.1 倍">÷1.1</button>
+        </div>
+      </div>
+
+      <button id="seedBtn" type="button" class="wide">随机种子</button>
+      <div class="seed-line">种子 <code id="seedText">00000000</code></div>
+      <div id="camInfo" class="info-line">位置 —</div>
+      <div id="zoomInfo" class="info-line">缩放 —</div>
+
+      <div class="hint">
+        纵向 = 时间 t，横向 = 空间 x；初值行 t = 0 固定在顶部，不能向上越过 0。<br>
+        每格由种子、坐标与规则决定，和访问顺序无关。<br>
+        未计算完成的格子显示 <span style="color:var(--accent)">?</span>。<br>
+        方向键 / 拖拽移动，滚轮缩放。
+      </div>
+
+      <hr class="sep">
+      <div class="subhead">规则表 <span id="ruleCount" class="rule-count">8 行</span> <span class="muted">（C^N ≤ 32）</span></div>
+      <div id="ruleRows" class="rule-table" aria-label="规则表"></div>
+      <button id="resetRules" type="button" class="wide" title="恢复默认规则表">重置规则表</button>
+      <div class="hint">每行 = 邻居 1..N 的颜色组合，选择输出颜色。C^N > 32 会自动降低邻居数量；改变颜色/邻居数量会重置规则表。</div>
+    </section>
+
+    <section class="col col-io" aria-label="导入与导出" role="tabpanel">
+
+      <div class="io-format">
+        <label for="saveFormat">格式</label>
+        <select id="saveFormat">
+          <option value="base64">Base64 短存档</option>
+          <option value="json">JSON（可编辑）</option>
+        </select>
+      </div>
+      <div class="io-actions">
+        <button id="importBtn" type="button">导入</button>
+        <button id="exportBtn" type="button">导出</button>
+      </div>
+      <textarea id="saveText" spellcheck="false" autocomplete="off" placeholder="在此粘贴 Base64 或 JSON 存档，然后点击“导入”"></textarea>
+      <div id="ioStatus" class="status"></div>
+
+      <div class="hint">
+        只保存设置、种子、初值、R 抽取集、规则与摄像机，不保存格子内容；导入后重算，结果与导出时一致。导入会自动识别 Base64 / JSON。<br>
+        Base64 字符表：A–Z a–z 0–9 - _。<br>
+        JSON 字段：colors、neighbors、offsets、colorMap、seed（0x 开头）、camera.x/t/zoomExp、initial.left/special/right/pool、rules（长度 C<sup>N</sup>，按邻居组合顺序）。zoomExp 0 = 1×，最小 -31 ≈ 1px。
+      </div>
+    </section>
+  </div>
+</aside>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   标准 16 色（VGA / ANSI 经典 16 色）
+   ========================================================= */
+var PALETTE = [
+  {hex:'#000000', name:'黑'},
+  {hex:'#0000AA', name:'蓝'},
+  {hex:'#00AA00', name:'绿'},
+  {hex:'#00AAAA', name:'青'},
+  {hex:'#AA0000', name:'红'},
+  {hex:'#AA00AA', name:'品红'},
+  {hex:'#AA5500', name:'棕'},
+  {hex:'#AAAAAA', name:'浅灰'},
+  {hex:'#555555', name:'深灰'},
+  {hex:'#5555FF', name:'亮蓝'},
+  {hex:'#55FF55', name:'亮绿'},
+  {hex:'#55FFFF', name:'亮青'},
+  {hex:'#FF5555', name:'亮红'},
+  {hex:'#FF55FF', name:'亮品红'},
+  {hex:'#FFFF55', name:'黄'},
+  {hex:'#FFFFFF', name:'白'}
+];
+var PALETTE_RGB = PALETTE.map(function(p){
+  return [parseInt(p.hex.slice(1,3),16), parseInt(p.hex.slice(3,5),16), parseInt(p.hex.slice(5,7),16)];
+});
+
+var DEFAULT_MAP = [12,14,10,11,9,13,15,6,4,2,3,1,5,7,8,0];
+var DEFAULT_OFFSETS = [-3,-2,-1,1,2,3,4,-4,5,-5,6,-6,7,-7,8,-8,9,-9,0];
+var BASE_SIZE = 20;
+var MAX_CYCLE = 16;
+var MAX_POOL = 32;
+var MAX_TABLE = 32;
+var R_TOKEN = 16;
+var R_SALT = 0x52A9D3E1;
+var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/* =========================================================
+   工具
+   ========================================================= */
+function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function mod(n, m){ return ((n % m) + m) % m; }
+function clampInt32(v){
+  if (v > 2147483647) return 2147483647;
+  if (v < -2147483648) return -2147483648;
+  return v | 0;
+}
+function randomU32(){
+  try {
+    var a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] >>> 0;
+  } catch (e) {
+    return (Math.floor(Math.random() * 0x100000000) >>> 0);
+  }
+}
+function randomInt(n){ return Math.floor(Math.random() * n); }
+function hex8(n){ return ('00000000' + ((n >>> 0).toString(16))).slice(-8).toUpperCase(); }
+function fmtOffset(d){ return d > 0 ? ('+' + d) : String(d); }
+function byId(id){ return document.getElementById(id); }
+
+/* =========================================================
+   坐标哈希：与访问顺序无关
+   ========================================================= */
+function hashU32(seed, x, salt){
+  var h = (seed ^ salt) >>> 0;
+  h = Math.imul(h ^ (x | 0), 0x9E3779B1) >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85EBCA6B) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xC2B2AE35) >>> 0;
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function hashUnit(seed, x, salt){
+  return (hashU32(seed, x, salt) >>> 8) / 16777216;
+}
+
+/* =========================================================
+   状态
+   ========================================================= */
+function makeColorRange(C){
+  var out = [];
+  for (var i = 0; i < C; i++) out.push(i);
+  return out;
+}
+function maxNeighborsForColors(C){
+  var n = 0, p = 1;
+  while (n < 16 && p * C <= MAX_TABLE) {
+    p *= C;
+    n++;
+  }
+  return Math.max(1, n);
+}
+function tableRowCount(C, N){
+  return Math.pow(C, N);
+}
+function comboDigitsForRow(r, C, N){
+  var out = new Array(N);
+  var v = r;
+  for (var k = N - 1; k >= 0; k--) {
+    out[k] = v % C;
+    v = Math.floor(v / C);
+  }
+  return out;
+}
+function defaultRuleTable(C, N){
+  var rows = tableRowCount(C, N);
+  var table = new Array(rows);
+  for (var r = 0; r < rows; r++) {
+    var d = comboDigitsForRow(r, C, N);
+    var s = 0;
+    for (var k = 0; k < d.length; k++) s += d[k];
+    table[r] = (s + 1) % C;
+  }
+  return table;
+}
+
+var state = {
+  colors: 8,
+  neighbors: 1,
+  colorMap: DEFAULT_MAP.slice(0, 8),
+  offsets: DEFAULT_OFFSETS.slice(0, 1),
+  left: [0,3,R_TOKEN,1,4,7,2,5],
+  special: [7],
+  right: [0,3,6,1,4,R_TOKEN,2,5],
+  pool: makeColorRange(8),
+  ruleTable: defaultRuleTable(8, 1),
+  poolCustomized: false,
+  seed: randomU32(),
+  viewX: 0,
+  viewT: 0,
+  zoomExp: 0
+};
+
+/* =========================================================
+   DOM
+   ========================================================= */
+var canvas = byId('grid');
+var ctx = canvas.getContext('2d', {alpha:false});
+var cellCanvas = document.createElement('canvas');
+var cellCtx = cellCanvas.getContext('2d', {alpha:false});
+var panel = byId('panel');
+var panelHeader = byId('panelHeader');
+var panelBody = byId('panelBody');
+var panelToggle = byId('panelToggle');
+var colorRowsEl = byId('colorRows');
+var neighborRowsEl = byId('neighborRows');
+var colorCountVal = byId('colorCountVal');
+var neighborCountVal = byId('neighborCountVal');
+var colorMinus = byId('colorMinus');
+var colorPlus = byId('colorPlus');
+var neighborMinus = byId('neighborMinus');
+var neighborPlus = byId('neighborPlus');
+var initLeft = byId('initLeft');
+var initSpecial = byId('initSpecial');
+var initRight = byId('initRight');
+var initPool = byId('initPool');
+var initPreview = byId('initPreview');
+var initError = byId('initError');
+var randomInit = byId('randomInit');
+var ruleCount = byId('ruleCount');
+var ruleRowsEl = byId('ruleRows');
+var resetRulesBtn = byId('resetRules');
+var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.panel-tabs .tab-btn'));
+var tabSections = Array.prototype.slice.call(document.querySelectorAll('#panelBody > .col'));
+var camInfo = byId('camInfo');
+var zoomInfo = byId('zoomInfo');
+var seedText = byId('seedText');
+var hudText = byId('hudText');
+var saveText = byId('saveText');
+var saveFormat = byId('saveFormat');
+var ioStatus = byId('ioStatus');
+var zoomInBtn = byId('zoomIn');
+var zoomOutBtn = byId('zoomOut');
+var camUpBtn = byId('camUp');
+
+/* =========================================================
+   画布尺寸 / 摄像机
+   ========================================================= */
+var canvasW = 1, canvasH = 1, dpr = 1;
+var viewInitialized = false;
+var viewDirty = true;
+var drawDirty = true;
+var lastHeavyDraw = 0;
+var COMPUTE_DELAY = 200;
+
+function rawCellSize(e){
+  if (e > 7000) return 1e300;
+  if (e < -7000) return 1e-300;
+  var s = BASE_SIZE * Math.pow(1.1, e);
+  if (!isFinite(s) || s <= 0) return (e > 0 ? 1e300 : 1e-300);
+  return s;
+}
+function cellSize(){
+  return rawCellSize(state.zoomExp);
+}
+function minZoomExp(){
+  var e = 0;
+  while (e > -7000 && rawCellSize(e - 1) >= 1) e--;
+  return e;
+}
+function clampZoomToMinCell(){
+  var minE = minZoomExp();
+  if (state.zoomExp < minE) {
+    state.zoomExp = minE;
+    return true;
+  }
+  return false;
+}
+function formatRatio(r){
+  if (!isFinite(r) || r >= 1e6 || r < 1e-4) return r.toExponential(2) + '×';
+  if (r >= 1000) return Math.round(r) + '×';
+  return r.toFixed(2) + '×';
+}
+function formatCellPx(px){
+  if (!isFinite(px) || px >= 1e6) return px.toExponential(2);
+  if (px < 1) return px.toFixed(2);
+  return String(Math.round(px));
+}
+
+function visibleRange(){
+  var size = cellSize();
+  return {
+    size: size,
+    x0: state.viewX,
+    t0: state.viewT,
+    cols: Math.max(1, Math.ceil(canvasW / size) + 1),
+    rows: Math.max(1, Math.ceil(canvasH / size) + 1)
+  };
+}
+
+function resizeCanvas(){
+  var w = Math.max(1, window.innerWidth);
+  var h = Math.max(1, window.innerHeight);
+  var nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w === canvasW && h === canvasH && nextDpr === dpr &&
+      canvas.width === Math.round(w * nextDpr) &&
+      canvas.height === Math.round(h * nextDpr)) {
+    return;
+  }
+  canvasW = w;
+  canvasH = h;
+  dpr = nextDpr;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  clampZoomToMinCell();
+  markViewChanged(true);
+  syncCameraInfo();
+}
+
+function initViewIfNeeded(){
+  if (viewInitialized) return;
+  var size = cellSize();
+  var panelW = panel.classList.contains('collapsed') ? 180 : Math.min(panel.offsetWidth || 740, canvasW);
+  var uncovered = Math.max(120, canvasW - panelW - 20);
+  state.viewX = -Math.round((uncovered * 0.5) / size);
+  state.viewT = 0;
+  viewInitialized = true;
+  markViewChanged(true);
+  syncCameraInfo();
+}
+
+function markViewChanged(immediate){
+  scan = null;
+  viewDirty = true;
+  drawDirty = true;
+  computeStartAt = immediate ? 0 : (performance.now() + COMPUTE_DELAY);
+}
+
+function panBy(dx, dy){
+  var step = Math.max(1, Math.round(90 / cellSize()));
+  state.viewX = clampInt32(state.viewX + dx * step);
+  state.viewT = clampInt32(state.viewT + dy * step);
+  if (state.viewT < 0) state.viewT = 0;
+  markViewChanged(true);
+  syncCameraInfo();
+}
+
+function zoomAt(delta, ax, ay){
+  var oldSize = cellSize();
+  var nextExp = Math.max(state.zoomExp + delta, minZoomExp());
+  if (nextExp === state.zoomExp) return;
+  var cx = state.viewX + ax / oldSize;
+  var ct = state.viewT + ay / oldSize;
+  state.zoomExp = nextExp;
+  var newSize = cellSize();
+  state.viewX = clampInt32(Math.round(cx - ax / newSize));
+  state.viewT = clampInt32(Math.round(ct - ay / newSize));
+  if (state.viewT < 0) state.viewT = 0;
+  markViewChanged(true);
+  syncCameraInfo();
+}
+
+/* =========================================================
+   初值：左无限循环 + 特殊值段 + 右无限循环
+   循环相位由种子决定；R token 从可重复集按坐标哈希抽取
+   ========================================================= */
+function structuredToken(x){
+  var L = state.left;
+  var R = state.right;
+  var S = state.special;
+  if (x < 0) {
+    var nL = L.length;
+    var phL = (state.seed >>> 0) % nL;
+    return L[mod(x - phL, nL)];
+  }
+  if (x < S.length) {
+    return S[x];
+  }
+  var nR = R.length;
+  var phR = (state.seed >>> 8) % nR;
+  return R[mod(x - S.length - phR, nR)];
+}
+
+function initialValue(x){
+  var tok = structuredToken(x);
+  if (tok === R_TOKEN) {
+    var pool = state.pool.length ? state.pool : makeColorRange(state.colors);
+    return pool[hashU32(state.seed, x, R_SALT) % pool.length];
+  }
+  return tok;
+}
+
+/* =========================================================
+   元胞自动机缓存与计算
+   ========================================================= */
+var cache = new Map();
+var scan = null;
+var computeStartAt = Infinity;
+var firstFrame = true;
+
+function hasValue(x, t){
+  var row = cache.get(t);
+  return row ? row.has(x) : false;
+}
+function getValue(x, t){
+  var row = cache.get(t);
+  return row ? row.get(x) : undefined;
+}
+function setValue(x, t, v){
+  var row = cache.get(t);
+  if (!row) {
+    row = new Map();
+    cache.set(t, row);
+  }
+  row.set(x, v);
+}
+
+function invalidate(){
+  cache = new Map();
+  scan = null;
+  viewDirty = true;
+  drawDirty = true;
+  computeStartAt = performance.now() + COMPUTE_DELAY;
+}
+
+/*
+  通用 1D CA 规则表：
+  N 个邻格按“邻居 1..N”顺序组成 C^N 种颜色组合，每种组合对应一行输出颜色。
+  t > 0 时“上一代”是 t-1（初值行 t = 0 固定在顶部）。
+*/
+function computeCell(x0, t0){
+  if (hasValue(x0, t0)) return;
+
+  var stack = [{x:x0, t:t0, pt:0, deps:null, i:0}];
+
+  while (stack.length) {
+    var f = stack[stack.length - 1];
+
+    if (hasValue(f.x, f.t)) {
+      stack.pop();
+      continue;
+    }
+
+    if (f.t === 0) {
+      setValue(f.x, 0, initialValue(f.x));
+      stack.pop();
+      continue;
+    }
+
+    if (!f.deps) {
+      f.pt = f.t > 0 ? (f.t - 1) : (f.t + 1);
+      f.deps = [];
+      for (var k = 0; k < state.offsets.length; k++) {
+        f.deps.push(f.x + state.offsets[k]);
+      }
+      f.i = 0;
+    }
+
+    var pushed = false;
+    while (f.i < f.deps.length) {
+      var nx = f.deps[f.i++];
+      if (!hasValue(nx, f.pt)) {
+        stack.push({x:nx, t:f.pt, pt:0, deps:null, i:0});
+        pushed = true;
+        break;
+      }
+    }
+    if (pushed) continue;
+
+    var idx = 0;
+    for (var j = 0; j < state.offsets.length; j++) {
+      idx = idx * state.colors + getValue(f.x + state.offsets[j], f.pt);
+    }
+    var v = state.ruleTable[idx];
+    if (v === undefined) v = 0;
+    setValue(f.x, f.t, v);
+    stack.pop();
+  }
+}
+
+function processVisible(){
+  var vr = visibleRange();
+  var total = vr.cols * vr.rows;
+  if (!scan || scan.x0 !== vr.x0 || scan.t0 !== vr.t0 || scan.cols !== vr.cols || scan.rows !== vr.rows) {
+    scan = {x0: vr.x0, t0: vr.t0, cols: vr.cols, rows: vr.rows, total: total, i: 0};
+  }
+  if (scan.i >= total) return 0;
+  var deadline = performance.now() + (total > 150000 ? 22 : 10);
+  var computed = 0;
+  while (scan.i < total) {
+    var c = scan.i % vr.cols;
+    var r = (scan.i - c) / vr.cols;
+    var x = vr.x0 + c;
+    var t = vr.t0 + r;
+    if (!hasValue(x, t)) {
+      computeCell(x, t);
+      computed++;
+    }
+    scan.i++;
+    if ((scan.i & 15) === 0 && performance.now() > deadline) break;
+  }
+  if (computed > 0) drawDirty = true;
+  return computed;
+}
+
+/* =========================================================
+   绘制
+   ========================================================= */
+function draw(){
+  if (!ctx) return;
+  var size = cellSize();
+  var vr = visibleRange();
+  var cols = vr.cols;
+  var rows = vr.rows;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  if (cellCanvas.width !== cols || cellCanvas.height !== rows) {
+    cellCanvas.width = cols;
+    cellCanvas.height = rows;
+  }
+
+  var img = cellCtx.createImageData(cols, rows);
+  var data = img.data;
+  var d = data;
+  var pending = [];
+  var showQ = size >= 10;
+  for (var r = 0; r < rows; r++) {
+    var t = vr.t0 + r;
+    for (var c = 0; c < cols; c++) {
+      var x = vr.x0 + c;
+      var idx = (r * cols + c) * 4;
+      d[idx + 3] = 255;
+      if (hasValue(x, t)) {
+        var v = getValue(x, t);
+        var rgb = PALETTE_RGB[state.colorMap[v]] || PALETTE_RGB[0];
+        d[idx] = rgb[0];
+        d[idx + 1] = rgb[1];
+        d[idx + 2] = rgb[2];
+      } else if (showQ) {
+        pending.push(c, r);
+      }
+    }
+  }
+  cellCtx.putImageData(img, 0, 0);
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(cellCanvas, 0, 0, Math.ceil(cols * size), Math.ceil(rows * size));
+
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = '#555555';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var cc = 0; cc <= cols; cc++) {
+    var lx = Math.round(cc * size) + 0.5;
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, canvasH);
+  }
+  for (var rr = 0; rr <= rows; rr++) {
+    var ly = Math.round(rr * size) + 0.5;
+    ctx.moveTo(0, ly);
+    ctx.lineTo(canvasW, ly);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  if (vr.t0 === 0) {
+    ctx.fillStyle = '#FFFF55';
+    ctx.fillRect(0, 0, canvasW, 2);
+  }
+
+  if (pending.length) {
+    var fontPx = Math.max(8, Math.min(18, size * 0.55));
+    ctx.fillStyle = '#AAAAAA';
+    ctx.font = fontPx + 'px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i < pending.length; i += 2) {
+      ctx.fillText('?', pending[i] * size + size / 2, pending[i + 1] * size + size / 2);
+    }
+  }
+}
+
+/* =========================================================
+   UI —— 基础设置
+   ========================================================= */
+function renderCounts(){
+  colorCountVal.textContent = String(state.colors);
+  neighborCountVal.textContent = String(state.neighbors);
+  colorMinus.disabled = state.colors <= 1;
+  colorPlus.disabled = state.colors >= 16;
+  neighborMinus.disabled = state.neighbors <= 1;
+  neighborPlus.disabled = state.neighbors >= maxNeighborsForColors(state.colors);
+  neighborPlus.title = '邻居数量上限由 C^N ≤ 32 决定';
+}
+
+function renderColorRows(){
+  colorRowsEl.textContent = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < state.colors; i++) {
+    var row = document.createElement('div');
+    row.className = 'color-row';
+
+    var idx = document.createElement('span');
+    idx.className = 'color-idx';
+    idx.textContent = String(i);
+    idx.title = '颜色编号 ' + i;
+
+    var sw = document.createElement('div');
+    sw.className = 'swatches';
+    for (var p = 0; p < 16; p++) {
+      (function(colorIndex, paletteIndex){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch' + (state.colorMap[colorIndex] === paletteIndex ? ' selected' : '');
+        b.style.setProperty('--sw-color', PALETTE[paletteIndex].hex);
+        b.title = '颜色 ' + colorIndex + ' → 标准色 ' + paletteIndex + ' ' + PALETTE[paletteIndex].name + ' ' + PALETTE[paletteIndex].hex;
+        b.setAttribute('aria-label', b.title);
+        b.setAttribute('aria-pressed', state.colorMap[colorIndex] === paletteIndex ? 'true' : 'false');
+        b.addEventListener('click', function(){
+          if (state.colorMap[colorIndex] === paletteIndex) return;
+          state.colorMap[colorIndex] = paletteIndex;
+          drawDirty = true;
+          renderColorRows();
+          renderPreview();
+          renderRuleTable();
+        });
+        sw.appendChild(b);
+      })(i, p);
+    }
+
+    row.appendChild(idx);
+    row.appendChild(sw);
+    frag.appendChild(row);
+  }
+  colorRowsEl.appendChild(frag);
+}
+
+function renderNeighborRows(){
+  neighborRowsEl.textContent = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < state.neighbors; i++) {
+    (function(index){
+      var row = document.createElement('div');
+      row.className = 'count-row neighbor-row';
+
+      var label = document.createElement('span');
+      label.className = 'row-label';
+      label.textContent = '邻居 ' + (index + 1);
+
+      var val = document.createElement('span');
+      val.className = 'value';
+      val.textContent = fmtOffset(state.offsets[index]);
+
+      var stepper = document.createElement('span');
+      stepper.className = 'stepper';
+
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.className = 'step';
+      minus.textContent = '-';
+      minus.setAttribute('aria-label', '邻居 ' + (index + 1) + ' 位置减 1');
+      minus.disabled = state.offsets[index] <= -9;
+      minus.addEventListener('click', function(){ changeOffset(index, -1); });
+
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.className = 'step';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', '邻居 ' + (index + 1) + ' 位置加 1');
+      plus.disabled = state.offsets[index] >= 9;
+      plus.addEventListener('click', function(){ changeOffset(index, 1); });
+
+      stepper.appendChild(minus);
+      stepper.appendChild(plus);
+      row.appendChild(label);
+      row.appendChild(val);
+      row.appendChild(stepper);
+      frag.appendChild(row);
+    })(i);
+  }
+  neighborRowsEl.appendChild(frag);
+}
+
+function changeOffset(index, delta){
+  var v = clamp(state.offsets[index] + delta, -9, 9);
+  if (v === state.offsets[index]) return;
+  state.offsets[index] = v;
+  invalidate();
+
+  var row = neighborRowsEl.children[index];
+  if (row) {
+    var val = row.querySelector('.value');
+    if (val) val.textContent = fmtOffset(v);
+    var buttons = row.querySelectorAll('button');
+    if (buttons[0]) buttons[0].disabled = v <= -9;
+    if (buttons[1]) buttons[1].disabled = v >= 9;
+  }
+}
+
+function setColorCount(n){
+  n = clamp(n, 1, 16);
+  if (n === state.colors) return;
+  state.colors = n;
+
+  if (state.colorMap.length < n) {
+    for (var i = state.colorMap.length; i < n; i++) {
+      state.colorMap.push(DEFAULT_MAP[i] !== undefined ? DEFAULT_MAP[i] : 0);
+    }
+  } else {
+    state.colorMap.length = n;
+  }
+
+  function normTok(v){
+    return v === R_TOKEN ? R_TOKEN : mod(v, n);
+  }
+  state.left = state.left.map(normTok);
+  state.special = state.special.map(normTok);
+  state.right = state.right.map(normTok);
+
+  if (!state.poolCustomized) {
+    state.pool = makeColorRange(n);
+  } else {
+    state.pool = state.pool.filter(function(v){ return v < n; });
+  }
+
+  var maxN = maxNeighborsForColors(n);
+  if (state.neighbors > maxN) {
+    state.neighbors = maxN;
+    state.offsets.length = maxN;
+  }
+  state.ruleTable = defaultRuleTable(n, state.neighbors);
+
+  invalidate();
+  renderCounts();
+  renderColorRows();
+  renderNeighborRows();
+  syncInitInputs();
+  renderRuleTable();
+}
+
+function setNeighborCount(n){
+  var maxN = maxNeighborsForColors(state.colors);
+  n = clamp(n, 1, maxN);
+  if (n === state.neighbors) return;
+  state.neighbors = n;
+
+  if (state.offsets.length < n) {
+    for (var i = state.offsets.length; i < n; i++) {
+      state.offsets.push(DEFAULT_OFFSETS[i] !== undefined ? DEFAULT_OFFSETS[i] : 0);
+    }
+  } else {
+    state.offsets.length = n;
+  }
+
+  state.ruleTable = defaultRuleTable(state.colors, n);
+  invalidate();
+  renderCounts();
+  renderNeighborRows();
+  renderRuleTable();
+}
+
+/* =========================================================
+   UI —— 初值编辑
+   ========================================================= */
+function tokenText(t){ return t === R_TOKEN ? 'R' : String(t); }
+function formatTokens(arr){ return arr.map(tokenText).join(' '); }
+
+function parseTokenText(text, label, colors){
+  var parts = String(text || '').trim().split(/[\s,，]+/).filter(function(s){ return s !== ''; });
+  if (parts.length === 0) throw new Error(label + '不能为空');
+  if (parts.length > MAX_CYCLE) throw new Error(label + '最多 ' + MAX_CYCLE + ' 个 token');
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i];
+    if (p === 'R' || p === 'r') {
+      out.push(R_TOKEN);
+      continue;
+    }
+    if (!/^\d+$/.test(p)) throw new Error(label + '只能包含颜色编号或 R');
+    var v = Number(p);
+    if (v < 0 || v >= colors) {
+      throw new Error(label + '编号需在 0–' + (colors - 1) + '，或 R');
+    }
+    out.push(v);
+  }
+  return out;
+}
+function parseTokenSequence(text, label){
+  return parseTokenText(text, label, state.colors);
+}
+function parsePoolText(text, colors){
+  var parts = String(text || '').trim().split(/[\s,，]+/).filter(function(s){ return s !== ''; });
+  if (parts.length > MAX_POOL) throw new Error('R 抽取集最多 ' + MAX_POOL + ' 项');
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (!/^\d+$/.test(parts[i])) throw new Error('R 抽取集只能包含颜色编号');
+    var v = Number(parts[i]);
+    if (v < 0 || v >= colors) throw new Error('R 抽取集编号需在 0–' + (colors - 1));
+    out.push(v);
+  }
+  return out;
+}
+function parsePoolInput(){
+  return parsePoolText(initPool.value, state.colors);
+}
+
+function validateInitInputs(){
+  var msgs = [];
+  initLeft.classList.remove('invalid');
+  initSpecial.classList.remove('invalid');
+  initRight.classList.remove('invalid');
+  initPool.classList.remove('invalid');
+
+  try { parseTokenSequence(initLeft.value, '左循环'); }
+  catch (e) { initLeft.classList.add('invalid'); msgs.push(e.message); }
+
+  try { parseTokenSequence(initSpecial.value, '特殊值'); }
+  catch (e) { initSpecial.classList.add('invalid'); msgs.push(e.message); }
+
+  try { parseTokenSequence(initRight.value, '右循环'); }
+  catch (e) { initRight.classList.add('invalid'); msgs.push(e.message); }
+
+  try { parsePoolInput(); }
+  catch (e) { initPool.classList.add('invalid'); msgs.push(e.message); }
+
+  initError.textContent = msgs.join('\n');
+  return msgs.length === 0;
+}
+
+function applyInitInputs(markPoolCustom){
+  if (!validateInitInputs()) return;
+  state.left = parseTokenSequence(initLeft.value, '左循环');
+  state.special = parseTokenSequence(initSpecial.value, '特殊值');
+  state.right = parseTokenSequence(initRight.value, '右循环');
+  state.pool = parsePoolInput();
+  if (markPoolCustom) state.poolCustomized = true;
+  invalidate();
+  renderPreview();
+}
+
+function syncInitInputs(){
+  initLeft.value = formatTokens(state.left);
+  initSpecial.value = formatTokens(state.special);
+  initRight.value = formatTokens(state.right);
+  initPool.value = state.pool.join(' ');
+  initLeft.classList.remove('invalid');
+  initSpecial.classList.remove('invalid');
+  initRight.classList.remove('invalid');
+  initPool.classList.remove('invalid');
+  initError.textContent = '';
+  renderPreview();
+}
+
+function renderPreview(){
+  initPreview.textContent = '';
+  var frag = document.createDocumentFragment();
+
+  var ellL = document.createElement('span');
+  ellL.className = 'ellipsis';
+  ellL.textContent = '…';
+  frag.appendChild(ellL);
+
+  for (var x = -4; x <= 8; x++) {
+    var tok = structuredToken(x);
+    var v = initialValue(x);
+    var pal = PALETTE[state.colorMap[v]] || PALETTE[0];
+    var cell = document.createElement('span');
+    var isSpecial = (x >= 0 && x < state.special.length);
+    cell.className = 'preview-cell' + (isSpecial ? ' special' : '');
+    cell.style.backgroundColor = pal.hex;
+    cell.title = 'x=' + x + ' · ' + (tok === R_TOKEN ? ('R → ' + v) : ('颜色 ' + v)) + ' · ' + pal.name + ' ' + pal.hex;
+    frag.appendChild(cell);
+  }
+
+  var ellR = document.createElement('span');
+  ellR.className = 'ellipsis';
+  ellR.textContent = '…';
+  frag.appendChild(ellR);
+
+  initPreview.appendChild(frag);
+}
+
+function randomizeInitial(){
+  var C = state.colors;
+  var lenL = 2 + randomInt(4);
+  var lenR = 2 + randomInt(4);
+  var lenS = 1 + randomInt(2);
+  function randToken(){ return Math.random() < 0.2 ? R_TOKEN : randomInt(C); }
+  state.left = [];
+  for (var i = 0; i < lenL; i++) state.left.push(randToken());
+  state.special = [];
+  for (var k = 0; k < lenS; k++) state.special.push(randToken());
+  state.right = [];
+  for (var j = 0; j < lenR; j++) state.right.push(randToken());
+  syncInitInputs();
+  invalidate();
+}
+
+function updateRuleCount(){
+  ruleCount.textContent = state.ruleTable.length + ' 行';
+}
+function ensureRuleTableSize(){
+  var rows = tableRowCount(state.colors, state.neighbors);
+  if (state.ruleTable.length !== rows) {
+    state.ruleTable = defaultRuleTable(state.colors, state.neighbors);
+  }
+}
+function renderRuleTable(){
+  ensureRuleTableSize();
+  ruleRowsEl.textContent = '';
+  var frag = document.createDocumentFragment();
+  var C = state.colors;
+  var N = state.neighbors;
+  for (var r = 0; r < state.ruleTable.length; r++) {
+    (function(rowIndex){
+      var row = document.createElement('div');
+      row.className = 'rule-row-ui';
+
+      var combo = document.createElement('span');
+      combo.className = 'rule-combo';
+      var digits = comboDigitsForRow(rowIndex, C, N);
+      var allSame = true;
+      for (var di = 1; di < digits.length; di++) {
+        if (digits[di] !== digits[0]) { allSame = false; break; }
+      }
+      combo.textContent = (allSame && digits.length > 8) ? (digits[0] + ' × ' + digits.length) : digits.join(' ');
+      combo.title = '邻居 1..' + N + ' 的颜色组合：' + digits.join(', ');
+
+      var sel = document.createElement('select');
+      sel.className = 'rule-select';
+      sel.setAttribute('aria-label', '组合 ' + digits.join(' ') + ' 的输出颜色');
+      for (var c = 0; c < C; c++) {
+        var opt = document.createElement('option');
+        opt.value = String(c);
+        var pal = PALETTE[state.colorMap[c]] || PALETTE[0];
+        opt.textContent = c + ' ' + pal.name;
+        sel.appendChild(opt);
+      }
+      sel.value = String(state.ruleTable[rowIndex]);
+      sel.addEventListener('change', function(){
+        state.ruleTable[rowIndex] = Number(sel.value);
+        invalidate();
+      });
+
+      row.appendChild(combo);
+      row.appendChild(sel);
+      frag.appendChild(row);
+    })(r);
+  }
+  ruleRowsEl.appendChild(frag);
+  updateRuleCount();
+}
+function resetRuleTable(){
+  state.ruleTable = defaultRuleTable(state.colors, state.neighbors);
+  renderRuleTable();
+  invalidate();
+}
+
+/* =========================================================
+   UI —— 摄像机 / 种子 / HUD
+   ========================================================= */
+function syncSeed(){
+  seedText.textContent = '0x' + hex8(state.seed);
+  updateHud();
+}
+
+function syncCameraInfo(){
+  camInfo.textContent = '位置  x=' + state.viewX + '  t=' + state.viewT + (state.viewT === 0 ? '  （初值行）' : '');
+  var ratio = cellSize() / BASE_SIZE;
+  zoomInfo.textContent = '缩放  ' + formatRatio(ratio) + '  (' + formatCellPx(cellSize()) + ' px/格)';
+  camUpBtn.disabled = state.viewT <= 0;
+  zoomOutBtn.disabled = state.zoomExp <= minZoomExp();
+  zoomInBtn.disabled = false;
+  updateHud();
+}
+
+function updateHud(){
+  hudText.innerHTML = 'x <span class="white">' + state.viewX + '</span>' +
+    ' · t <span class="white">' + state.viewT + '</span>' +
+    (state.viewT === 0 ? ' · <span class="accent">初值行</span>' : '') +
+    ' · 缩放 <span class="white">' + formatRatio(cellSize() / BASE_SIZE) + '</span>' +
+    ' · 种子 <span class="accent">' + hex8(state.seed) + '</span>';
+}
+
+function randomizeSeed(){
+  state.seed = randomU32();
+  invalidate();
+  syncSeed();
+  renderPreview();
+}
+
+function refreshAllUI(){
+  renderCounts();
+  renderColorRows();
+  renderNeighborRows();
+  syncInitInputs();
+  renderRuleTable();
+  syncSeed();
+  syncCameraInfo();
+  updateHud();
+}
+
+/* =========================================================
+   面板栏目切换
+   ========================================================= */
+function activateTab(index){
+  for (var i = 0; i < tabButtons.length; i++) {
+    var on = i === index;
+    tabButtons[i].classList.toggle('active', on);
+    tabButtons[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    if (tabSections[i]) tabSections[i].classList.toggle('active', on);
+  }
+}
+for (var ti = 0; ti < tabButtons.length; ti++) {
+  (function(idx){
+    tabButtons[idx].addEventListener('click', function(){ activateTab(idx); });
+  })(ti);
+}
+
+/* =========================================================
+   面板折叠
+   ========================================================= */
+function setCollapsed(v){
+  panel.classList.toggle('collapsed', !!v);
+  panelHeader.setAttribute('aria-expanded', v ? 'false' : 'true');
+  panelToggle.textContent = v ? '展开' : '收起';
+}
+
+/* =========================================================
+   64 字符紧凑存档
+   ========================================================= */
+function BitWriter(){
+  this.bits = [];
+}
+BitWriter.prototype.write = function(value, n){
+  value = value >>> 0;
+  for (var i = 0; i < n; i++) this.bits.push((value >>> i) & 1);
+};
+
+function BitReader(bits){
+  this.bits = bits;
+  this.pos = 0;
+}
+BitReader.prototype.read = function(n){
+  if (this.pos + n > this.bits.length) throw new Error('存档长度不足');
+  var v = 0;
+  for (var i = 0; i < n; i++) {
+    if (this.bits[this.pos + i]) v |= (1 << i);
+  }
+  this.pos += n;
+  return v >>> 0;
+};
+
+function bitsToBase64(bits){
+  var out = '';
+  for (var i = 0; i < bits.length; i += 6) {
+    var v = 0;
+    for (var j = 0; j < 6; j++) {
+      if (bits[i + j]) v |= (1 << j);
+    }
+    out += B64.charAt(v);
+  }
+  return out;
+}
+
+function base64ToBits(text){
+  var bits = [];
+  for (var i = 0; i < text.length; i++) {
+    var v = B64.indexOf(text.charAt(i));
+    if (v < 0) throw new Error('包含 64 字符表以外的字符');
+    for (var j = 0; j < 6; j++) bits.push((v >>> j) & 1);
+  }
+  return bits;
+}
+
+function checksum16(bits, end){
+  var n = (end === undefined) ? bits.length : end;
+  var h = 0x811C;
+  for (var i = 0; i < n; i += 8) {
+    var b = 0;
+    for (var j = 0; j < 8 && (i + j) < n; j++) {
+      if (bits[i + j]) b |= (1 << j);
+    }
+    h ^= b;
+    h = Math.imul(h, 0x01000193) & 0xFFFF;
+  }
+  return h & 0xFFFF;
+}
+
+function writeVarint(bw, value){
+  var v = value | 0;
+  var z = (((v << 1) ^ (v >> 31)) >>> 0);
+  do {
+    var b = z & 0x7F;
+    z >>>= 7;
+    if (z !== 0) b |= 0x80;
+    bw.write(b, 8);
+  } while (z !== 0);
+}
+
+function readVarint(br){
+  var z = 0;
+  var shift = 0;
+  var b;
+  do {
+    b = br.read(8);
+    z |= (b & 0x7F) << shift;
+    shift += 7;
+    if (shift > 35) throw new Error('摄像机坐标无效');
+  } while (b & 0x80);
+  z = z >>> 0;
+  return ((z >>> 1) ^ -(z & 1)) | 0;
+}
+
+function writeTokenSeq(bw, arr){
+  bw.write(arr.length - 1, 4);
+  for (var i = 0; i < arr.length; i++) bw.write(arr[i], 5);
+}
+function readTokenSeq(br, colors, label){
+  var len = br.read(4) + 1;
+  var out = [];
+  for (var i = 0; i < len; i++) {
+    var t = br.read(5);
+    if (t > R_TOKEN) throw new Error(label + '包含无效 token');
+    if (t !== R_TOKEN && t >= colors) throw new Error(label + '颜色编号超出范围');
+    out.push(t);
+  }
+  return out;
+}
+
+function encodeSave(){
+  var bw = new BitWriter();
+  bw.write(state.colors - 1, 4);
+  bw.write(state.neighbors - 1, 4);
+  for (var i = 0; i < state.colors; i++) bw.write(state.colorMap[i] & 15, 4);
+  for (var j = 0; j < state.neighbors; j++) bw.write((state.offsets[j] + 9) & 31, 5);
+  bw.write(state.seed >>> 0, 32);
+  writeVarint(bw, state.viewX);
+  writeVarint(bw, Math.max(0, state.viewT));
+  writeVarint(bw, state.zoomExp);
+
+  writeTokenSeq(bw, state.left);
+  writeTokenSeq(bw, state.special);
+  writeTokenSeq(bw, state.right);
+
+  bw.write(state.pool.length, 6);
+  for (var p = 0; p < state.pool.length; p++) bw.write(state.pool[p] & 15, 4);
+
+  var tableRows = tableRowCount(state.colors, state.neighbors);
+  for (var r = 0; r < tableRows; r++) {
+    bw.write(state.ruleTable[r] & 15, 4);
+  }
+
+  var cs = checksum16(bw.bits);
+  bw.write(cs, 16);
+  return bitsToBase64(bw.bits);
+}
+
+function decodeSave(text){
+  var clean = String(text || '').replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  if (!clean) throw new Error('存档为空');
+  var bits = base64ToBits(clean);
+  var br = new BitReader(bits);
+
+  var colors = br.read(4) + 1;
+  var neighbors = br.read(4) + 1;
+
+  var colorMap = [];
+  for (var i = 0; i < colors; i++) colorMap.push(br.read(4));
+
+  var offsets = [];
+  for (var j = 0; j < neighbors; j++) {
+    var d = br.read(5) - 9;
+    if (d < -9 || d > 9) throw new Error('邻居位置超出 -9 到 9');
+    offsets.push(d);
+  }
+
+  var seed = br.read(32) >>> 0;
+  var viewX = readVarint(br);
+  var viewT = Math.max(0, readVarint(br));
+
+  var zoomExp = readVarint(br);
+
+  var left = readTokenSeq(br, colors, '左循环');
+  var special = readTokenSeq(br, colors, '特殊值');
+  var right = readTokenSeq(br, colors, '右循环');
+
+  var poolCount = br.read(6);
+  if (poolCount > MAX_POOL) throw new Error('R 抽取集数量超出上限');
+  var pool = [];
+  for (var p = 0; p < poolCount; p++) {
+    var pv = br.read(4);
+    if (pv >= colors) throw new Error('R 抽取集颜色编号超出范围');
+    pool.push(pv);
+  }
+
+  var rows = tableRowCount(colors, neighbors);
+  if (!isFinite(rows) || rows > MAX_TABLE) throw new Error('颜色数量和邻居数量不满足 C^N ≤ 32');
+  var ruleTable = [];
+  for (var r = 0; r < rows; r++) {
+    var out = br.read(4);
+    if (out >= colors) throw new Error('规则表输出颜色超出范围');
+    ruleTable.push(out);
+  }
+
+  var fieldsEnd = br.pos;
+  var got = br.read(16);
+  var want = checksum16(bits, fieldsEnd);
+  if (got !== want) throw new Error('存档校验失败');
+
+  for (var k = br.pos; k < bits.length; k++) {
+    if (bits[k]) throw new Error('存档尾部存在额外数据');
+  }
+
+  return {
+    colors: colors,
+    neighbors: neighbors,
+    colorMap: colorMap,
+    offsets: offsets,
+    seed: seed,
+    viewX: viewX,
+    viewT: viewT,
+    zoomExp: zoomExp,
+    left: left,
+    special: special,
+    right: right,
+    pool: pool,
+    ruleTable: ruleTable
+  };
+}
+
+function applySaveData(d){
+  state.colors = d.colors;
+  state.neighbors = d.neighbors;
+  state.colorMap = d.colorMap.slice();
+  state.offsets = d.offsets.slice();
+  state.seed = d.seed >>> 0;
+  state.left = d.left.slice();
+  state.special = d.special.slice();
+  state.right = d.right.slice();
+  state.pool = d.pool.slice();
+  state.ruleTable = d.ruleTable.slice();
+  state.poolCustomized = true;
+  state.viewX = clampInt32(d.viewX);
+  state.viewT = Math.max(0, clampInt32(d.viewT));
+  state.zoomExp = d.zoomExp | 0;
+  clampZoomToMinCell();
+  viewInitialized = true;
+  refreshAllUI();
+  invalidate();
+  syncSeed();
+  renderPreview();
+  updateHud();
+}
+
+function buildJsonSave(){
+  var rows = tableRowCount(state.colors, state.neighbors);
+  var obj = {
+    format: 'cellular-automaton',
+    version: 1,
+    colors: state.colors,
+    neighbors: state.neighbors,
+    offsets: state.offsets.slice(),
+    colorMap: state.colorMap.slice(),
+    seed: '0x' + hex8(state.seed),
+    camera: {
+      x: state.viewX,
+      t: state.viewT,
+      zoomExp: state.zoomExp
+    },
+    initial: {
+      left: formatTokens(state.left),
+      special: formatTokens(state.special),
+      right: formatTokens(state.right),
+      pool: state.pool.join(' ')
+    },
+    rules: state.ruleTable.slice(0, rows)
+  };
+  return JSON.stringify(obj, null, 2);
+}
+
+function jsonInt(v, label, min, max){
+  var n = (typeof v === 'number') ? v : Number(v);
+  if (!isFinite(n) || Math.floor(n) !== n || n < min || n > max) {
+    throw new Error('JSON 字段 ' + label + ' 需为整数 ' + min + '–' + max);
+  }
+  return n;
+}
+
+function jsonIntList(v, label, min, max, exactLen){
+  if (!Array.isArray(v)) throw new Error('JSON 字段 ' + label + ' 需为数组');
+  if (exactLen !== undefined && v.length !== exactLen) {
+    throw new Error('JSON 字段 ' + label + ' 长度应为 ' + exactLen);
+  }
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    out.push(jsonInt(v[i], label + '[' + i + ']', min, max));
+  }
+  return out;
+}
+
+function jsonSeed(v){
+  if (typeof v === 'number') {
+    if (!isFinite(v) || Math.floor(v) !== v || v < 0 || v > 0xFFFFFFFF) {
+      throw new Error('JSON 字段 seed 需为 0–4294967295');
+    }
+    return v >>> 0;
+  }
+  var s = String(v === undefined ? '' : v).trim();
+  var n;
+  if (/^0x[0-9a-f]+$/i.test(s)) {
+    n = parseInt(s.slice(2), 16);
+  } else if (/^\d+$/.test(s)) {
+    n = Number(s);
+  } else if (/^[0-9a-f]+$/i.test(s)) {
+    n = parseInt(s, 16);
+  } else {
+    throw new Error('JSON 字段 seed 需为 0x 十六进制或十进制整数');
+  }
+  if (!isFinite(n) || n < 0 || n > 0xFFFFFFFF) {
+    throw new Error('JSON 字段 seed 超出 32 位范围');
+  }
+  return n >>> 0;
+}
+
+function jsonTokens(v, label, colors){
+  if (Array.isArray(v)) {
+    if (v.length === 0) throw new Error(label + '不能为空');
+    if (v.length > MAX_CYCLE) throw new Error(label + '最多 ' + MAX_CYCLE + ' 个 token');
+    var out = [];
+    for (var i = 0; i < v.length; i++) {
+      var p = v[i];
+      if (typeof p === 'string' && /^r$/i.test(p)) {
+        out.push(R_TOKEN);
+      } else {
+        out.push(jsonInt(p, label + '[' + i + ']', 0, colors - 1));
+      }
+    }
+    return out;
+  }
+  return parseTokenText(v, label, colors);
+}
+
+function jsonPool(v, colors){
+  if (Array.isArray(v)) {
+    if (v.length > MAX_POOL) throw new Error('R 抽取集最多 ' + MAX_POOL + ' 项');
+    var out = [];
+    for (var i = 0; i < v.length; i++) {
+      out.push(jsonInt(v[i], 'initial.pool[' + i + ']', 0, colors - 1));
+    }
+    return out;
+  }
+  return parsePoolText(v, colors);
+}
+
+function parseJsonSave(text){
+  var obj;
+  try {
+    obj = JSON.parse(text);
+  } catch (e) {
+    throw new Error('JSON 解析失败：' + e.message);
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    throw new Error('JSON 根节点需为对象');
+  }
+  var colors = jsonInt(obj.colors, 'colors', 1, 16);
+  var neighbors = jsonInt(obj.neighbors, 'neighbors', 1, 16);
+  var rows = tableRowCount(colors, neighbors);
+  if (!isFinite(rows) || rows > MAX_TABLE) {
+    throw new Error('JSON 中 C^N 必须 ≤ 32');
+  }
+  var offsets = jsonIntList(obj.offsets, 'offsets', -9, 9, neighbors);
+  var colorMap = jsonIntList(obj.colorMap, 'colorMap', 0, 15, colors);
+  var seed = jsonSeed(obj.seed);
+
+  if (!obj.camera || typeof obj.camera !== 'object' || Array.isArray(obj.camera)) {
+    throw new Error('JSON 缺少 camera 对象');
+  }
+  var viewX = jsonInt(obj.camera.x, 'camera.x', -2147483648, 2147483647);
+  var viewT = jsonInt(obj.camera.t, 'camera.t', 0, 2147483647);
+  var zoomExp = jsonInt(obj.camera.zoomExp, 'camera.zoomExp', -7000, 7000);
+
+  if (!obj.initial || typeof obj.initial !== 'object' || Array.isArray(obj.initial)) {
+    throw new Error('JSON 缺少 initial 对象');
+  }
+  var left = jsonTokens(obj.initial.left, '左循环', colors);
+  var special = jsonTokens(obj.initial.special, '特殊值', colors);
+  var right = jsonTokens(obj.initial.right, '右循环', colors);
+  var pool = jsonPool(obj.initial.pool, colors);
+
+  var rulesRaw = (obj.rules !== undefined) ? obj.rules : obj.ruleTable;
+  var ruleTable = jsonIntList(rulesRaw, 'rules', 0, colors - 1, rows);
+
+  return {
+    colors: colors,
+    neighbors: neighbors,
+    colorMap: colorMap,
+    offsets: offsets,
+    seed: seed,
+    viewX: viewX,
+    viewT: viewT,
+    zoomExp: zoomExp,
+    left: left,
+    special: special,
+    right: right,
+    pool: pool,
+    ruleTable: ruleTable
+  };
+}
+
+function setIOStatus(msg, bad){
+  ioStatus.textContent = msg;
+  ioStatus.classList.toggle('bad', !!bad);
+}
+
+function doExport(){
+  try {
+    var isJson = saveFormat.value === 'json';
+    var s = isJson ? buildJsonSave() : encodeSave();
+    saveText.value = s;
+    setIOStatus('已导出 ' + (isJson ? 'JSON' : 'Base64') + ' · ' + s.length + ' 个字符', false);
+    saveText.focus();
+    if (isJson) {
+      saveText.setSelectionRange(0, 0);
+      saveText.scrollTop = 0;
+      saveText.scrollLeft = 0;
+    } else {
+      saveText.select();
+    }
+  } catch (e) {
+    setIOStatus('导出失败：' + e.message, true);
+  }
+}
+
+function doImport(){
+  var raw = String(saveText.value || '').replace(/^\uFEFF/, '').trim();
+  try {
+    if (!raw) throw new Error('存档为空');
+    var isJson = raw.charAt(0) === '{';
+    var d = isJson ? parseJsonSave(raw) : decodeSave(raw);
+    applySaveData(d);
+    setIOStatus('已导入 ' + (isJson ? 'JSON' : 'Base64') + ' · ' + raw.length + ' 个字符', false);
+  } catch (e) {
+    setIOStatus('导入失败：' + e.message, true);
+  }
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+panelHeader.addEventListener('click', function(){
+  setCollapsed(!panel.classList.contains('collapsed'));
+});
+panelHeader.addEventListener('keydown', function(e){
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    setCollapsed(!panel.classList.contains('collapsed'));
+  }
+});
+
+colorMinus.addEventListener('click', function(){ setColorCount(state.colors - 1); });
+colorPlus.addEventListener('click', function(){ setColorCount(state.colors + 1); });
+neighborMinus.addEventListener('click', function(){ setNeighborCount(state.neighbors - 1); });
+neighborPlus.addEventListener('click', function(){ setNeighborCount(state.neighbors + 1); });
+
+initLeft.addEventListener('input', function(){ validateInitInputs(); });
+initSpecial.addEventListener('input', function(){ validateInitInputs(); });
+initRight.addEventListener('input', function(){ validateInitInputs(); });
+initPool.addEventListener('input', function(){ validateInitInputs(); });
+initLeft.addEventListener('change', function(){ applyInitInputs(false); });
+initSpecial.addEventListener('change', function(){ applyInitInputs(false); });
+initRight.addEventListener('change', function(){ applyInitInputs(false); });
+initPool.addEventListener('change', function(){ applyInitInputs(true); });
+[initLeft, initSpecial, initRight, initPool].forEach(function(el){
+  el.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyInitInputs(el === initPool);
+      el.blur();
+    }
+  });
+});
+randomInit.addEventListener('click', randomizeInitial);
+
+resetRulesBtn.addEventListener('click', resetRuleTable);
+
+byId('camUp').addEventListener('click', function(){ panBy(0, -1); });
+byId('camDown').addEventListener('click', function(){ panBy(0, 1); });
+byId('camLeft').addEventListener('click', function(){ panBy(-1, 0); });
+byId('camRight').addEventListener('click', function(){ panBy(1, 0); });
+zoomInBtn.addEventListener('click', function(){ zoomAt(1, canvasW / 2, canvasH / 2); });
+zoomOutBtn.addEventListener('click', function(){ zoomAt(-1, canvasW / 2, canvasH / 2); });
+byId('seedBtn').addEventListener('click', randomizeSeed);
+byId('exportBtn').addEventListener('click', doExport);
+byId('importBtn').addEventListener('click', doImport);
+
+canvas.addEventListener('wheel', function(e){
+  e.preventDefault();
+  var delta = e.deltaY < 0 ? 1 : -1;
+  zoomAt(delta, e.clientX, e.clientY);
+}, {passive:false});
+
+var drag = null;
+canvas.addEventListener('pointerdown', function(e){
+  if (e.button !== 0) return;
+  drag = {
+    id: e.pointerId,
+    sx: e.clientX,
+    sy: e.clientY,
+    vx: state.viewX,
+    vt: state.viewT
+  };
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', function(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  var size = cellSize();
+  var dx = Math.round((e.clientX - drag.sx) / size);
+  var dy = Math.round((e.clientY - drag.sy) / size);
+  var nx = clampInt32(drag.vx - dx);
+  var nt = Math.max(0, clampInt32(drag.vt - dy));
+  if (nx !== state.viewX || nt !== state.viewT) {
+    state.viewX = nx;
+    state.viewT = nt;
+    markViewChanged(true);
+    syncCameraInfo();
+  }
+});
+function endDrag(e){
+  if (drag && e.pointerId === drag.id) {
+    drag = null;
+    canvas.classList.remove('dragging');
+  }
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('lostpointercapture', function(){
+  drag = null;
+  canvas.classList.remove('dragging');
+});
+
+window.addEventListener('resize', function(){
+  resizeCanvas();
+});
+
+window.addEventListener('keydown', function(e){
+  var tag = (e.target && e.target.tagName) ? e.target.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  var k = e.key;
+  if (k === 'ArrowUp') { panBy(0, -1); e.preventDefault(); }
+  else if (k === 'ArrowDown') { panBy(0, 1); e.preventDefault(); }
+  else if (k === 'ArrowLeft') { panBy(-1, 0); e.preventDefault(); }
+  else if (k === 'ArrowRight') { panBy(1, 0); e.preventDefault(); }
+  else if (k === '+' || k === '=') { zoomAt(1, canvasW / 2, canvasH / 2); e.preventDefault(); }
+  else if (k === '-' || k === '_') { zoomAt(-1, canvasW / 2, canvasH / 2); e.preventDefault(); }
+  else if (k === 'r' || k === 'R') { randomizeSeed(); e.preventDefault(); }
+});
+
+/* =========================================================
+   主循环
+   ========================================================= */
+function frame(now){
+  resizeCanvas();
+  if (!viewInitialized) initViewIfNeeded();
+
+  if (viewDirty) {
+    viewDirty = false;
+    /* 先把当前缓存画出来，未计算格显示 ? */
+    draw();
+    drawDirty = false;
+    lastHeavyDraw = now;
+  }
+
+  if (!firstFrame && now >= computeStartAt) processVisible();
+
+  if (drawDirty) {
+    var heavy = scan && scan.total > 150000 && scan.i < scan.total;
+    if (!heavy || now - lastHeavyDraw > 200) {
+      draw();
+      drawDirty = false;
+      lastHeavyDraw = now;
+    }
+  }
+
+  if (firstFrame) {
+    firstFrame = false;
+    computeStartAt = performance.now() + 600;
+  }
+
+  requestAnimationFrame(frame);
+}
+
+/* 启动 */
+activateTab(0);
+refreshAllUI();
+syncSeed();
+syncCameraInfo();
+updateHud();
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
