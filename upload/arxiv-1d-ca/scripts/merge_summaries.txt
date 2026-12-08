@@ -1,0 +1,34 @@
+import json,os,re,sys
+s=json.load(open('selected.json'))
+fx=json.load(open('summarize_input.json'))
+have={f[:-4] for f in os.listdir('pdf')}
+out={}
+for i in range(1,10):
+    p=f'summaries/part{i}.json'
+    if os.path.exists(p):
+        try:
+            out.update(json.load(open(p)))
+        except Exception as e:
+            print('skip',p,e)
+bad=[]
+for x in fx:
+    if x['id'] not in out: bad.append((x['id'],'missing'))
+    else:
+        n=len(re.findall(r'[\u4e00-\u9fff]',out[x['id']]))
+        if not 50<=n<=100: bad.append((x['id'],n))
+print('summaries',len(out),'bad',len(bad)); print(bad[:20])
+if '--final' not in sys.argv: sys.exit()
+json.dump(out,open('summaries.json','w'),ensure_ascii=False,indent=1)
+fx.sort(key=lambda x:x['id'])
+rows=[];done=0
+for x in fx:
+    n=x['id'].replace('/','_'); ok=n in have; done+=ok
+    rows.append('| %d | [%s](https://arxiv.org/abs/%s) | %s | %s | %s | %s | %s |'%(
+        len(rows)+1,x['id'],x['id'],x['title'].replace('|','\\|'),x['year'] or '',
+        (x['cats'] or '').replace('|',','),out[x['id']],('`pdf/%s.pdf`'%n) if ok else '未获取'))
+hdr='# arXiv 一维元胞自动机相关论文清单（含简短摘要）\n\n'
+hdr+='共 **%d** 篇，已下载 **%d** 篇 PDF（`pdf/` 目录）。每条附 50–100 字中文摘要。\n\n'%(len(fx),done)
+hdr+='未获取：`1811.12387`（作者已撤稿）、`nlin/0303066`（arXiv 无 PDF）。\n\n'
+hdr+='| # | arXiv | 标题 | 年份 | 分类 | 摘要 | 本地文件 |\n|---|---|---|---|---|---|---|\n'
+open('论文清单.md','w').write(hdr+'\n'.join(rows)+'\n')
+print('manifest written',len(rows))

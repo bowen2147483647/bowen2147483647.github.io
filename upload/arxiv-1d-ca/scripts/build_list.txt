@@ -1,0 +1,20 @@
+import json
+
+
+def download_id(aid):
+    if '.' in aid:
+        return aid
+    body, ver = (aid.split('v', 1) + [''])[:2]
+    if len(body) == 7:            # old style yymmnnn -> arxiv path yymm/nnnn
+        return body[:4] + '/' + body[4:] + 'v' + ver if ver else body[:4] + '/' + body[4:]
+    raise SystemExit('unparsable id: %r' % aid)
+
+
+d = json.load(open('candidates.json'))
+cl = dict(l.split() for l in open('classes.json'))
+sel = [p for p in d if cl[p['id']] in ('A', 'B')]
+for p in sel:
+    p['download_id'] = download_id(p['id'])
+json.dump(sel, open('selected.json', 'w'), ensure_ascii=False, indent=1)
+print(len(sel))
+print([p['download_id'] for p in sel if '/' in p['download_id']])

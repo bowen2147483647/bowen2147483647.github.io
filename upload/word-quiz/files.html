@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="upload-index">
+<title>upload / word-quiz · 文件浏览</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 56px;
+    background: #f6f7f9; color: #1f2328;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .crumbs { font-size: 13px; color: #6a737d; margin-bottom: 6px; }
+  .crumbs a { color: #0969da; text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .crumbs .sep { margin: 0 6px; color: #b6bcc4; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0 0 6px; font-weight: 650;
+       word-break: break-all; }
+  .meta { margin: 0 0 18px; color: #6a737d; font-size: 13px; }
+  .notice { margin: 0 0 16px; padding: 10px 14px; font-size: 13px;
+            background: #fff8e6; border: 1px solid #f0d48a; border-radius: 6px; }
+  .notice a { color: #0969da; }
+  .toolbar { margin-bottom: 12px; }
+  input[type=search] {
+    width: 100%; padding: 9px 12px; font: inherit; font-size: 14px;
+    border: 1px solid #d0d7de; border-radius: 6px; background: #fff; color: inherit;
+    outline: none;
+  }
+  input[type=search]:focus { border-color: #0969da; box-shadow: 0 0 0 3px rgba(9,105,218,.12); }
+  table { width: 100%; border-collapse: collapse; background: #fff;
+          border: 1px solid #e3e6ea; border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid #eef0f3;
+           vertical-align: middle; }
+  th { font-size: 12px; font-weight: 600; color: #57606a; background: #fafbfc;
+       text-transform: letter-spacing .02em; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f6f8fa; }
+  td.size, td.time, th.size, th.time { white-space: nowrap; }
+  td.size { color: #57606a; font-variant-numeric: tabular-nums; width: 110px; }
+  td.time { color: #57606a; font-variant-numeric: tabular-nums; width: 150px; }
+  .name { word-break: break-all; }
+  .name .ico { display: inline-block; width: 1.5em; color: #8b949e; }
+  .name a { color: #0969da; text-decoration: none; }
+  .name a:hover { text-decoration: underline; }
+  .badge { margin-left: 10px; font-size: 12px; padding: 1px 7px; border-radius: 999px;
+           background: #eef2f6; color: #57606a; text-decoration: none; white-space: nowrap; }
+  .badge:hover { background: #e2e8ef; }
+  footer { margin-top: 18px; font-size: 12px; color: #8b949e; }
+  #empty { color: #6a737d; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    .crumbs, .meta, td.size, td.time, footer { color: #8b949e; }
+    .crumbs a, .name a, .notice a { color: #4493f8; }
+    table { background: #161b22; border-color: #30363d; }
+    th { background: #1c2128; color: #8b949e; }
+    th, td { border-bottom-color: #21262d; }
+    tbody tr:hover { background: #1c2128; }
+    input[type=search] { background: #0d1117; border-color: #30363d; }
+    .notice { background: #2d2412; border-color: #5c4813; }
+    .badge { background: #21262d; color: #8b949e; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="crumbs"><a href="../">upload</a><span class="sep">/</span><a href="./">word-quiz</a></nav>
+  <h1>word-quiz</h1>
+  <p class="meta">0 个文件夹 · 0 个文件 · 共 0 B</p>
+  <p class="notice">本目录已有自定义首页：<a href="index.html">index.html</a>（作品页面），此页仅列出目录中的全部文件。</p>
+  <div class="toolbar"><input id="q" type="search" placeholder="按名称过滤…" autocomplete="off" spellcheck="false"></div>
+  <table id="list">
+    <thead><tr><th>名称</th><th class="size">大小</th><th class="time">修改时间</th></tr></thead>
+    <tbody>
+
+    </tbody>
+  </table>
+  <p id="empty" hidden>没有匹配的文件</p>
+  <footer>目录列表 · 生成于 2026-12-08 18:53</footer>
+</div>
+<script>
+(function () {
+  var q = document.getElementById('q');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#list tbody tr'));
+  var empty = document.getElementById('empty');
+  q.addEventListener('input', function () {
+    var v = q.value.trim().toLowerCase();
+    var shown = 0;
+    rows.forEach(function (tr) {
+      var ok = !v || tr.getAttribute('data-name').indexOf(v) !== -1;
+      tr.hidden = !ok;
+      if (ok) { shown++; }
+    });
+    empty.hidden = shown > 0;
+  });
+})();
+</script>
+</body>
+</html>

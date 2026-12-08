@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>词义选择</title>
+<style>
+  :root{
+    --c0:#000000;
+    --c1:#0000AA;
+    --c2:#00AA00;
+    --c3:#00AAAA;
+    --c4:#AA0000;
+    --c5:#AA00AA;
+    --c6:#AA5500;
+    --c7:#AAAAAA;
+    --c8:#555555;
+    --c9:#5555FF;
+    --c10:#55FF55;
+    --c11:#55FFFF;
+    --c12:#FF5555;
+    --c13:#FF55FF;
+    --c14:#FFFF55;
+    --c15:#FFFFFF;
+
+    --font:Consolas,"Cascadia Mono","Liberation Mono",Menlo,monospace;
+  }
+
+  *{
+    box-sizing:border-box;
+    border-radius:0 !important;
+  }
+
+  html,
+  body{
+    width:100%;
+    min-height:100%;
+    margin:0;
+  }
+
+  body{
+    min-height:100dvh;
+    background:var(--c0);
+    color:var(--c15);
+    font-family:var(--font);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  ::selection{
+    background:var(--c14);
+    color:var(--c0);
+  }
+
+  button{
+    font:inherit;
+    color:inherit;
+    border-radius:0;
+  }
+
+  .stage{
+    width:min(1080px,100%);
+    min-height:100dvh;
+    margin:0 auto;
+    padding:clamp(22px,5vw,64px);
+    display:flex;
+    flex-direction:column;
+  }
+
+  .hud{
+    position:relative;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    flex:none;
+  }
+
+  .combo{
+    color:var(--c15);
+    font-size:clamp(40px,8.6vw,92px);
+    line-height:1.06;
+    letter-spacing:-.045em;
+    white-space:nowrap;
+  }
+
+  .maxcombo{
+    position:absolute;
+    top:0;
+    left:0;
+    color:var(--c7);
+    font-size:clamp(18px,2.1vw,25px);
+    line-height:1.35;
+    white-space:nowrap;
+  }
+
+  .quiz{
+    width:min(760px,100%);
+    flex:1;
+    margin:0 auto;
+    padding-top:clamp(48px,9vh,96px);
+    opacity:1;
+    transition:opacity .14s ease;
+  }
+
+  .quiz.leaving{
+    opacity:0;
+  }
+
+  .stats{
+    display:none;
+    width:min(760px,100%);
+    margin:0 auto;
+    padding-top:clamp(4px,2vh,20px);
+  }
+
+  body.view-stats .hud,
+  body.view-stats .quiz{
+    display:none;
+  }
+
+  body.view-stats .stats{
+    display:block;
+  }
+
+  .probability-list{
+    margin:0;
+    padding:0;
+    list-style:none;
+  }
+
+  .probability-row{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 6ch 7ch;
+    align-items:baseline;
+    gap:1.2ch;
+    padding:4px 0;
+    font-size:clamp(15px,1.6vw,18px);
+    line-height:1.5;
+  }
+
+  .probability-word{
+    min-width:0;
+    color:var(--c15);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .probability-weight{
+    color:var(--c7);
+    font-size:.82em;
+    font-variant-numeric:tabular-nums;
+    text-align:right;
+    white-space:nowrap;
+  }
+
+  .probability-value{
+    color:var(--c7);
+    font-variant-numeric:tabular-nums;
+    text-align:right;
+    white-space:nowrap;
+  }
+
+  .prompt{
+    margin:0 0 clamp(32px,6vh,64px);
+    color:var(--c15);
+    font-size:clamp(40px,8.6vw,92px);
+    font-weight:400;
+    line-height:1.06;
+    letter-spacing:-.045em;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+
+  .prompt.is-cn{
+    letter-spacing:0;
+  }
+
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .option{
+    appearance:none;
+    width:100%;
+    min-height:clamp(54px,7vh,68px);
+    display:flex;
+    align-items:center;
+    gap:clamp(16px,2.6vw,32px);
+    padding:10px clamp(16px,2.4vw,28px);
+    background:var(--c0);
+    color:var(--c15);
+    border:1.5px solid var(--c15);
+    font-size:clamp(18px,2.1vw,25px);
+    line-height:1.35;
+    text-align:left;
+    cursor:pointer;
+    transition:background-color 90ms linear,color 90ms linear,border-color 90ms linear;
+  }
+
+  .option .letter{
+    flex:0 0 2ch;
+    color:var(--c8);
+    font-size:.82em;
+    letter-spacing:.08em;
+    transition:color 90ms linear;
+  }
+
+  .option .option-text{
+    flex:1;
+    min-width:0;
+  }
+
+  @media (hover:hover){
+    .option:hover:not(:disabled){
+      background:var(--c15);
+      border-color:var(--c15);
+      color:var(--c0);
+    }
+
+    .option:hover:not(:disabled) .letter{
+      color:var(--c0);
+    }
+  }
+
+  .option:active:not(:disabled){
+    background:var(--c9);
+    border-color:var(--c9);
+    color:var(--c0);
+  }
+
+  .option:active:not(:disabled) .letter{
+    color:var(--c0);
+  }
+
+  .option:focus-visible{
+    outline:2px solid var(--c14);
+    outline-offset:3px;
+  }
+
+  .option:disabled{
+    cursor:default;
+    opacity:1;
+  }
+
+  .option.dim{
+    border-color:var(--c8);
+    color:var(--c8);
+  }
+
+  .option.dim .letter{
+    color:var(--c8);
+  }
+
+  .option.correct{
+    border-color:var(--c10);
+    color:var(--c10);
+  }
+
+  .option.correct .letter{
+    color:var(--c10);
+  }
+
+  .option.wrong{
+    border-color:var(--c12);
+    color:var(--c12);
+  }
+
+  .option.wrong .letter{
+    color:var(--c12);
+  }
+
+  .visually-hidden{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    clip-path:inset(50%);
+    white-space:nowrap;
+    border:0;
+  }
+
+  @media (max-width:560px){
+    .stage{
+      padding:22px;
+    }
+
+    .hud{
+      flex-direction:column;
+      align-items:flex-start;
+      gap:8px;
+    }
+
+    .combo{
+      align-self:center;
+      font-size:clamp(38px,11vw,58px);
+      line-height:1.06;
+    }
+
+    .maxcombo{
+      position:static;
+      font-size:17px;
+      line-height:1.35;
+    }
+
+    .quiz{
+      padding-top:clamp(40px,7vh,64px);
+    }
+
+    .prompt{
+      margin-bottom:clamp(28px,5vh,48px);
+      font-size:clamp(38px,11vw,58px);
+      letter-spacing:-.04em;
+    }
+
+    .options{
+      gap:8px;
+    }
+
+    .option{
+      min-height:54px;
+      padding:10px 14px;
+      gap:14px;
+      font-size:17px;
+    }
+
+    .option .letter{
+      flex-basis:1.6ch;
+    }
+
+    .probability-row{
+      gap:0 1ch;
+      padding:3px 0;
+      font-size:15px;
+    }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,
+    *::before,
+    *::after{
+      transition:none !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <header class="hud" aria-label="连击统计">
+      <span class="maxcombo" id="maxcombo">MaxCombo 0</span>
+      <span class="combo" id="combo">Combo 0</span>
+    </header>
+
+    <section class="quiz" id="quiz" aria-labelledby="prompt" aria-describedby="instructions">
+      <h1 class="prompt" id="prompt" lang="en" aria-live="polite"></h1>
+      <div class="options" id="options" role="group" aria-label="中文释义选项" aria-describedby="instructions"></div>
+    </section>
+
+    <section class="stats" id="stats" aria-labelledby="stats-title">
+      <h2 class="visually-hidden" id="stats-title">题目出现概率与内部权值</h2>
+      <ol class="probability-list" id="probability-list"></ol>
+    </section>
+
+    <p class="visually-hidden" id="instructions">使用 A、B、C、D 选择答案，按回车进入下一题；按 P 查看或关闭题目出现概率与内部权值。</p>
+    <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+<script>
+(() => {
+  'use strict';
+
+  const WORDS = [
+    { word: 'acknowledge', meaning: '承认' },
+    { word: 'alternative', meaning: '替代方案' },
+    { word: 'anecdote', meaning: '趣闻' },
+    { word: 'appropriate', meaning: '恰当的' },
+    { word: 'avert', meaning: '避免' },
+    { word: 'candid', meaning: '坦率的' },
+    { word: 'compel', meaning: '强迫' },
+    { word: 'comply', meaning: '遵守' },
+    { word: 'concise', meaning: '简洁的' },
+    { word: 'drastic', meaning: '剧烈的' },
+    { word: 'dialog', meaning: '对话' },
+    { word: 'erratic', meaning: '反复无常的' },
+    { word: 'extensive', meaning: '广泛的' },
+    { word: 'forfeit', meaning: '丧失' },
+    { word: 'fortify', meaning: '加固' },
+    { word: 'illuminate', meaning: '照亮' },
+    { word: 'isolate', meaning: '隔离' },
+    { word: 'refuge', meaning: '避难所' },
+    { word: 'reminisce', meaning: '回忆' },
+    { word: 'urban', meaning: '城市的' },
+    { word: 'delete', meaning: '删除' },
+    { word: 'impartial', meaning: '公正的' },
+    { word: 'integrity', meaning: '正直' },
+    { word: 'legitimate', meaning: '合法的' },
+    { word: 'lenient', meaning: '宽容的' },
+    { word: 'menace', meaning: '威胁' },
+    { word: 'moral', meaning: '道德的' },
+    { word: 'naive', meaning: '天真的' },
+    { word: 'overt', meaning: '公开的' },
+    { word: 'undermine', meaning: '削弱' },
+    { word: 'agenda', meaning: '议程' },
+    { word: 'antidote', meaning: '解药' },
+    { word: 'apathy', meaning: '冷漠' },
+    { word: 'bland', meaning: '平淡的' },
+    { word: 'propaganda', meaning: '宣传' },
+    { word: 'prospects', meaning: '前景' },
+    { word: 'radical', meaning: '激进的' },
+    { word: 'reinforce', meaning: '增援' },
+    { word: 'relevant', meaning: '相关的' },
+    { word: 'ruthless', meaning: '无情的' },
+    { word: 'endorse', meaning: '支持' },
+    { word: 'erode', meaning: '侵蚀' },
+    { word: 'gruesome', meaning: '可怕的' },
+    { word: 'hypocrite', meaning: '伪君子' },
+    { word: 'idealistic', meaning: '理想主义的' },
+    { word: 'illusion', meaning: '错觉' },
+    { word: 'impact', meaning: '影响' },
+    { word: 'imply', meaning: '暗示' },
+    { word: 'novice', meaning: '新手' },
+    { word: 'obstacle', meaning: '障碍' }
+  ];
+
+  const OPTION_KEYS = ['A', 'B', 'C', 'D'];
+  const OPTION_COUNT = OPTION_KEYS.length;
+  const CORRECT_WEIGHT_DELTA = -1;
+  const WRONG_WEIGHT_DELTA = 1;
+  const INITIAL_UNLOCKED = 5;
+  const UNLOCK_BATCH = 5;
+  const UNLOCK_THRESHOLD = -1;
+  const EN_TO_ZH = 'en-to-zh';
+  const ZH_TO_EN = 'zh-to-en';
+  const DIRECTION_ORDER = {
+    [EN_TO_ZH]: 0,
+    [ZH_TO_EN]: 1
+  };
+  const FADE_MS = 140;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const quizEl = document.getElementById('quiz');
+  const promptEl = document.getElementById('prompt');
+  const optionsEl = document.getElementById('options');
+  const statusEl = document.getElementById('status');
+  const comboEl = document.getElementById('combo');
+  const maxComboEl = document.getElementById('maxcombo');
+  const probabilityListEl = document.getElementById('probability-list');
+
+  const weights = new Map(WORDS.map(entry => [
+    entry.word,
+    { [EN_TO_ZH]: 1, [ZH_TO_EN]: 1 }
+  ]));
+
+  let unlockedCount = INITIAL_UNLOCKED;
+  let currentItem = null;
+  let currentOptions = [];
+  let correctIndex = 0;
+  let answered = false;
+  let leaving = false;
+  let statsOpen = false;
+  let quizScrollY = 0;
+  let combo = 0;
+  let maxCombo = 0;
+
+  function validateWords() {
+    if (WORDS.length < INITIAL_UNLOCKED) {
+      throw new Error('Not enough words');
+    }
+
+    const words = new Set();
+    const meanings = new Set();
+
+    for (const entry of WORDS) {
+      if (!entry.word || !entry.meaning) {
+        throw new Error('Missing word data');
+      }
+
+      const word = entry.word.toLowerCase();
+      if (words.has(word) || meanings.has(entry.meaning)) {
+        throw new Error('Duplicate word data');
+      }
+
+      words.add(word);
+      meanings.add(entry.meaning);
+    }
+  }
+
+  function shuffle(list) {
+    const result = list.slice();
+
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      const value = result[index];
+      result[index] = result[swapIndex];
+      result[swapIndex] = value;
+    }
+
+    return result;
+  }
+
+  function getActiveItems() {
+    const items = [];
+
+    for (const entry of WORDS.slice(0, unlockedCount)) {
+      const weight = weights.get(entry.word);
+
+      items.push({
+        word: entry.word,
+        meaning: entry.meaning,
+        direction: EN_TO_ZH,
+        prompt: entry.word,
+        weight: weight[EN_TO_ZH]
+      });
+
+      items.push({
+        word: entry.word,
+        meaning: entry.meaning,
+        direction: ZH_TO_EN,
+        prompt: entry.meaning,
+        weight: weight[ZH_TO_EN]
+      });
+    }
+
+    return items;
+  }
+
+  // Softmax over current weights; subtracting the max keeps it numerically stable.
+  function computeProbabilities() {
+    const items = getActiveItems();
+
+    if (items.length === 0) {
+      return [];
+    }
+
+    let maxWeight = -Infinity;
+
+    for (const item of items) {
+      if (item.weight > maxWeight) {
+        maxWeight = item.weight;
+      }
+    }
+
+    const values = [];
+    let total = 0;
+
+    for (const item of items) {
+      const value = Math.exp(item.weight - maxWeight);
+      values.push(value);
+      total += value;
+    }
+
+    return items.map((item, index) => ({
+      ...item,
+      probability: values[index] / total
+    }));
+  }
+
+  function drawItem() {
+    const distribution = computeProbabilities();
+    let threshold = Math.random();
+
+    for (const entry of distribution) {
+      threshold -= entry.probability;
+      if (threshold < 0) {
+        return entry;
+      }
+    }
+
+    return distribution[distribution.length - 1];
+  }
+
+  function formatProbability(probability) {
+    return (probability * 100).toFixed(2) + '%';
+  }
+
+  function renderProbabilities() {
+    const sorted = computeProbabilities().sort((left, right) => {
+      return (
+        right.probability - left.probability ||
+        left.word.localeCompare(right.word) ||
+        DIRECTION_ORDER[left.direction] - DIRECTION_ORDER[right.direction]
+      );
+    });
+
+    const rows = sorted.map(entry => {
+      const row = document.createElement('li');
+      row.className = 'probability-row';
+
+      const prompt = document.createElement('span');
+      prompt.className = 'probability-word';
+      prompt.textContent = entry.prompt;
+      prompt.title = entry.prompt;
+
+      const weight = document.createElement('span');
+      weight.className = 'probability-weight';
+      weight.textContent = 'w=' + entry.weight;
+
+      const value = document.createElement('span');
+      value.className = 'probability-value';
+      value.textContent = formatProbability(entry.probability);
+
+      row.append(prompt, weight, value);
+      return row;
+    });
+
+    probabilityListEl.replaceChildren(...rows);
+  }
+
+  function setStatsOpen(open) {
+    if (statsOpen === open) return;
+
+    statsOpen = open;
+
+    if (open) {
+      quizScrollY = window.scrollY || 0;
+      renderProbabilities();
+      document.body.classList.add('view-stats');
+
+      if (window.scrollTo) {
+        window.scrollTo(0, 0);
+      }
+    } else {
+      document.body.classList.remove('view-stats');
+
+      if (window.scrollTo) {
+        window.scrollTo(0, quizScrollY);
+      }
+    }
+  }
+
+  function buildOptions(target) {
+    const isEnToZh = target.direction === EN_TO_ZH;
+    const correctText = isEnToZh ? target.meaning : target.word;
+    const options = [{ text: correctText, correct: true }];
+    const used = new Set([correctText]);
+    const candidates = shuffle(
+      WORDS.slice(0, unlockedCount).filter(entry => entry.word !== target.word)
+    );
+
+    for (const entry of candidates) {
+      if (options.length === OPTION_COUNT) break;
+
+      const text = isEnToZh ? entry.meaning : entry.word;
+      if (used.has(text)) continue;
+
+      used.add(text);
+      options.push({ text, correct: false });
+    }
+
+    return shuffle(options);
+  }
+
+  function createOption(entry, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'option';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-label', OPTION_KEYS[index] + '. ' + entry.text);
+
+    const letter = document.createElement('span');
+    letter.className = 'letter';
+    letter.setAttribute('aria-hidden', 'true');
+    letter.textContent = OPTION_KEYS[index];
+
+    const text = document.createElement('span');
+    text.className = 'option-text';
+    text.textContent = entry.text;
+
+    button.append(letter, text);
+    button.addEventListener('click', () => choose(index));
+
+    return button;
+  }
+
+  function renderQuestion() {
+    currentItem = drawItem();
+    currentOptions = buildOptions(currentItem);
+    correctIndex = currentOptions.findIndex(entry => entry.correct);
+    answered = false;
+    statusEl.textContent = '';
+
+    const isEnToZh = currentItem.direction === EN_TO_ZH;
+
+    promptEl.textContent = currentItem.prompt;
+    promptEl.lang = isEnToZh ? 'en' : 'zh-CN';
+    promptEl.classList.toggle('is-cn', !isEnToZh);
+    optionsEl.replaceChildren(...currentOptions.map(createOption));
+    optionsEl.setAttribute(
+      'aria-label',
+      isEnToZh
+        ? currentItem.word + ' 的中文释义选项'
+        : '“' + currentItem.meaning + '”的英文单词选项'
+    );
+  }
+
+  function updateHud() {
+    comboEl.textContent = 'Combo ' + combo;
+    maxComboEl.textContent = 'MaxCombo ' + maxCombo;
+  }
+
+  function maybeUnlockWords() {
+    if (unlockedCount >= WORDS.length) return;
+
+    const allMastered = WORDS.slice(0, unlockedCount).every(entry => {
+      const weight = weights.get(entry.word);
+      return (
+        weight[EN_TO_ZH] <= UNLOCK_THRESHOLD &&
+        weight[ZH_TO_EN] <= UNLOCK_THRESHOLD
+      );
+    });
+
+    if (allMastered) {
+      unlockedCount = Math.min(WORDS.length, unlockedCount + UNLOCK_BATCH);
+    }
+  }
+
+  function choose(index) {
+    if (answered || leaving) return;
+    if (!Number.isInteger(index) || index < 0 || index >= OPTION_COUNT) return;
+
+    answered = true;
+    const correct = index === correctIndex;
+    const wordWeights = weights.get(currentItem.word);
+
+    if (correct) {
+      combo += 1;
+      maxCombo = Math.max(maxCombo, combo);
+      wordWeights[currentItem.direction] += CORRECT_WEIGHT_DELTA;
+    } else {
+      combo = 0;
+      wordWeights[currentItem.direction] += WRONG_WEIGHT_DELTA;
+    }
+
+    maybeUnlockWords();
+    updateHud();
+
+    const buttons = Array.from(optionsEl.children);
+
+    buttons.forEach((button, buttonIndex) => {
+      button.disabled = true;
+      button.setAttribute('aria-disabled', 'true');
+
+      if (buttonIndex === index) {
+        button.classList.add(correct ? 'correct' : 'wrong');
+      } else if (buttonIndex === correctIndex) {
+        button.classList.add('correct');
+      } else {
+        button.classList.add('dim');
+      }
+    });
+
+    if (correct) {
+      statusEl.textContent = '回答正确。按回车进入下一题。';
+    } else {
+      statusEl.textContent =
+        '回答错误。正确答案是 ' +
+        OPTION_KEYS[correctIndex] +
+        '，' +
+        currentOptions[correctIndex].text +
+        '。按回车进入下一题。';
+    }
+  }
+
+  function nextQuestion() {
+    if (!answered || leaving) return;
+
+    if (reduceMotion.matches) {
+      renderQuestion();
+      return;
+    }
+
+    leaving = true;
+    quizEl.classList.add('leaving');
+
+    window.setTimeout(() => {
+      renderQuestion();
+      window.requestAnimationFrame(() => {
+        quizEl.classList.remove('leaving');
+        leaving = false;
+      });
+    }, FADE_MS);
+  }
+
+  function handleKeydown(event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (event.key.toLowerCase() === 'p') {
+      event.preventDefault();
+
+      if (!event.repeat) {
+        setStatsOpen(!statsOpen);
+      }
+      return;
+    }
+
+    if (statsOpen) return;
+
+    if (event.key === 'Enter') {
+      if (answered && !leaving) {
+        event.preventDefault();
+        nextQuestion();
+      }
+      return;
+    }
+
+    if (event.key.length !== 1) return;
+
+    const index = OPTION_KEYS.indexOf(event.key.toUpperCase());
+    if (index === -1) return;
+
+    event.preventDefault();
+    choose(index);
+  }
+
+  validateWords();
+  updateHud();
+  renderQuestion();
+  document.addEventListener('keydown', handleKeydown);
+})();
+</script>
+</body>
+</html>

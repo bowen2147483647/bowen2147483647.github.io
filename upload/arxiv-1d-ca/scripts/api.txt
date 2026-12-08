@@ -1,0 +1,44 @@
+import subprocess, urllib.parse, re, json, time, xml.etree.ElementTree as ET
+NS={'a':'http://www.w3.org/2005/Atom','o':'http://a9.com/-/spec/opensearch/1.1/'}
+def api(q,start=0,n=500):
+    url=f"https://export.arxiv.org/api/query?search_query={urllib.parse.quote_plus(q)}&start={start}&max_results={n}&sortBy=submittedDate&sortOrder=ascending"
+    for t in range(8):
+        p=subprocess.run(["curl","-sL","-A","Mozilla/5.0","--max-time","180","-o",".work/api_r.xml",url],capture_output=True,text=True)
+        try:
+            root=ET.parse('.work/api_r.xml').getroot()
+            tot=int(root.find('o:totalResults',NS).text)
+            out=[]
+            for e in root.findall('a:entry',NS):
+                aid=e.find('a:id',NS).text.rsplit('/',1)[-1]
+                out.append(dict(id=aid,
+                    title=' '.join(e.find('a:title',NS).text.split()),
+                    abstract=' '.join(e.find('a:summary',NS).text.split()),
+                    authors=', '.join(x.find('a:name',NS).text for x in e.findall('a:author',NS)),
+                    published=e.find('a:published',NS).text[:10],
+                    categories=' '.join(c.get('term') for c in e.findall('a:category',NS)),
+                    comments=(e.find('{http://arxiv.org/schemas/atom}comment').text or '') if e.find('{http://arxiv.org/schemas/atom}comment') is not None else ''))
+            return tot,out
+        except Exception as ex:
+            print("api retry",t,ex,p.returncode,flush=True); time.sleep(10)
+    return -1,[]
+QUERIES=['all:"one-dimensional cellular automata"','all:"one-dimensional cellular automaton"','all:"elementary cellular automata"','all:"elementary cellular automaton"','all:"1D cellular automata"','all:"rule 110"','all:"Langton ant"','all:"Wolfram rule"']
+papers=json.load(open('candidates.json')) if __import__('os').path.exists('candidates.json') else []
+names=['id','title','abstract','authors','published','categories','comments']
+pm={p['id']:p for p in papers}
+# normalize existing records
+for p in pm.values():
+    for k in ['abstract','authors']:
+        p.setdefault(k,'')
+    p.setdefault('submitted',p.get('published',''))
+    p.setdefault('categories','')
+for q in QUERIES:
+    tot,res=api(q)
+    print(q,"total",tot,"got",len(res),flush=True)
+    if tot>0:
+        for st in range(500,tot,500):
+            t,r=api(q,st); res+=r; print("  +",st,len(r),flush=True); time.sleep(4)
+    for p in res: pm.setdefault(p['id'],{}).update(p)
+    json.dump(list(pm.values()),open('candidates.json','w'),ensure_ascii=False,indent=1)
+    print("  unique",len(pm),flush=True)
+    time.sleep(4)
+print("DONE",len(pm))

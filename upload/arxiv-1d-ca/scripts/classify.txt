@@ -1,0 +1,21 @@
+import json,re,sys
+d=json.load(open('candidates.json'))
+CA=r'cellular automat|cellular automat|规则|rule \d+|attractors?|wolfram'
+def has(t,pat): return re.search(pat,t,re.I) is not None
+out=[]
+for p in d:
+    txt=(p.get('title','')+' '+p.get('abstract',''))
+    one=has(txt,r'one[- ]dimensional|one dimension|1[- ]?d\b|\b1d\b|\(1d\)|一维')
+    ca=has(txt,r'cellular automat')
+    t_1d=has(p.get('title',''),r'one[- ]dimensional|1[- ]?d\b|\b1d\b')
+    t_ca=has(p.get('title',''),r'cellular automat')
+    if not p.get('abstract'):
+        cls='U'
+    elif one and ca: cls='A'
+    elif t_ca: cls='B'
+    elif t_1d: cls='U'
+    else: cls='N'
+    out.append((p['id'],cls))
+open('classes.json','w').write('\n'.join(f'{i} {c}' for i,c in out))
+from collections import Counter
+print(Counter(c for _,c in out), file=sys.stderr)
